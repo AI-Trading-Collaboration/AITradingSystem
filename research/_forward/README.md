@@ -152,9 +152,48 @@ Baker 2026-11-19 选「满仓为底，闸门只提示」（`owner_decision:TRADI
 - 前瞻记录 F0011（`../_loop/forward_records.md`「闸门线」）。F0005 照旧只读换包前那段；它的两行和 F0011 第 1、2 行是同一个预期，核对时只算一次，记在 F0011 名下，段完整以后从 `gate_lines.jsonl` 截那一段另算。
 - 日报仓位成绩单（`research_probes/daily_band_scorecard.py`）同一批改成快照有 `gated_risk_asset_ai_band` 键就读 gated 区间（`docs/system_flow.md`）。
 
+## 深跌线（第 8 期，TRADING-2565-144）
+
+Baker 2026-12-09 22:59 JST 在设计线程的决定卡上选「冻结规则，历史检查排进 p9」（`owner_decision:TRADING-2565:2026-12-09:deepdd_leverage_line`）：规则冻在项目文件 `knowledge/claude/deep-dd-leverage/rule-frozen-2026-12-09.md`（sha256 `073c93e6…`，正文 + 14 条实现口径 A1–A14），冻结文本没写定的读法写在同目录 `rule-notes-2026-12-09.md`（`8e141cc6…`，N1–N12）；两份不入库，模块里记两个 sha。平时 1.0 倍 QQQ，深跌以后结构转变、波动回落时 1.2 倍。只记账，不进日报、不动仓位、不判。新文件 `deepdd_lines.jsonl`（`forward_deepdd.v1`），主账本 `ledger.jsonl`、`added_lines.jsonl`、`frozen_lines.jsonl`、`gate_lines.jsonl` 和它们的模式一字不动。模块 `src/ai_trading_system/research_probes/forward_deepdd.py`；`forward_ledger` 的 `append`、`check`、`weekly` 三个命令末尾在闸门线之后各调它一次。需求是项目文件 `knowledge/claude/qqq-options/auto-loop/period8/deepdd-line-requirements-2026-12-09.md` v1.0（复盘线程「研究复盘 11-14」核过）。
+
+- 起点 2026-12-09（`DEEPDD_START`，冻结在那天美股开盘以前，那一盘是第一行）：每行挂主账本同一天那一行，`ledger_seq`、`ledger_sha256`、`qqq_tr`、`price_file` 照抄。规则从 2024-01-02（`RULE_FROM`）逐日走，只为了起点那天的状态；收盘从 2022-11-30（`CLOSES_FROM`：252 个收盘的最高再加 20 日波动）读。起点以前不记仓位、不回填。
+- 规则（全文以冻结文件和需求第 3 节为准）：H0 = 含当天最近 252 个收盘的最高（平价取最早那天）；收盘 ≤ 0.80 × H0 进入警戒，这时的 H0 整段不变。k2 低点 = 收盘严格低于前后各两个收盘，两天后才算知道；日子不早于进入警戒、收盘 ≤ 0.80 × 警戒 H0 的第一个就是 L，H = 它之前最近的 k2 高点（找不到就等下一个低点）；更高的低点不换 L，收盘跌破 L 以后只有更低的低点接上。L 知道那天起第一次收盘 > H 是价格腿；20 日已实现波动（不减均值）≤ 0.8 × 从警戒 H0 那天到当天的最高是波动腿。两腿都成立的收盘 t 记 `add`，t+1 收盘调到 1.2，t+2 起拿 1.2，每个月最后一个交易日收盘调回 1.2。从 t+1 收盘起：收盘 < L（`stop`）、收盘 ≥ 警戒 H0（`repair`）、执行日算第 1 个的第 252 个交易日（`expiry`），下一个收盘回 1.0，回 1.0 撞上月底时回 1.0 优先；`stop` 以后还在警戒中，`repair`、`expiry` 那天警戒结束，第二天起重新按滚动 H0 判。线的回撤比买入持有深超过 5 个百分点（A12）那天记 `budget_fail`，下一个收盘回 1.0，之后永远 1.0、只记账。门槛直接比，不加容差。
+- 价格：规则读那一行价格文件里 QQQ 的 `close` 列（拆股调整、不含分红），按原文精确解析，不用 `adj_close`；文件没有 `close` 列或 QQQ 的 `close` 不是正数时这条线一行都不写、退出 1，不退回 `adj_close`。自己的价格文件撑不起那天（文件不在，或 2022-11-30 到那天有缺的交易日）时依次试主账本更晚几行的价格文件，用到的那份记在 `rule_price_file`，`notes` 写明；都撑不起时写到前一天为止、退出 1，等下次追加。收益用主账本的 `qqq_tr`。
+- 记账：`w_held` 是当天拿收益的敞口，`w_end` 是收盘时漂到的敞口（只扣利息，1.0 不漂），`trade_to` 是这个收盘调到多少（没调是空），下一行的 `w_held` 有 `trade_to` 取它、否则取 `w_end`；所以利息从 t+2 起扣，调仓费在 t+1 扣。主算 `ret_main = w_held·q − max(w_held − 1, 0)·(现金 + 1%)/252 − |trade_to − w_end|·0.0004`，稳健 `ret_robust` 换成 2% 和 0.0025（漂移同主算）。现金 = 长历史快照 `qlh-20261013-0b0df53cb1a2` 最后一个 DTB3（日期和数值是模块常数 `DTB3_CARRY_DATE`、`DTB3_CARRY_PERCENT`，按百分比 ÷100），沿用到换源为止。对照：买入持有（`qqq_tr`）和一直 1.1 倍（起点那天就是 1.1、当天扣 0.1 × 0.0004 的建仓费，月底调回 1.1，收益式同主算）。四条净值、深跌线和买入持有的回撤都从起点算。`qqq_tr` 空的那天净值都跳过、回撤预算不判、`notes` 写明；不在 1.0 的敞口那天漂不出来，空到下一次调仓。
+- 字段：
+
+| 字段 | 含义 |
+|---|---|
+| `schema_version` | `forward_deepdd.v1` |
+| `seq`、`date` | 行号（1 起）和日子 |
+| `ledger_seq`、`ledger_sha256`、`qqq_tr`、`price_file` | 主账本同一天那一行的行号、字节摘要、QQQ 收益和价格文件 |
+| `rule_price_file` | 规则读收盘的那份价格文件（自己的，或注明了的更晚一份） |
+| `close`、`h0`、`h0_date`、`dd_h0` | 当天收盘、252 个收盘的最高和那天、离它多远 |
+| `alert`、`alert_h0`、`alert_h0_date` | 是否在警戒中、这一段冻住的 H0 和那天（不在警戒中时空） |
+| `L_date`、`L_close`、`H_date`、`H_close`、`price_leg` | 这一段的 L、H 和价格腿 |
+| `rv20`、`rv_max`、`vol_leg` | 20 日已实现波动、从警戒 H0 那天到当天的最高、波动腿 |
+| `signal` | 当天的决定，按 `stop`、`repair`、`expiry`、`budget_fail`、`add` 排 |
+| `w_held`、`w_end`、`trade_to`、`b` | 持有、漂到、调到的敞口，借的部分 |
+| `cash_rate`、`cash_source` | 现金年利率和来处 |
+| `ret_main`、`ret_robust` | 主算和稳健的当天收益 |
+| `w11_held`、`trade11_to`、`ret_11` | 一直 1.1 倍的持有、调仓和收益 |
+| `nav_line`、`nav_robust`、`nav_hold`、`nav_11`、`dd_line`、`dd_hold` | 四条净值，深跌线（主算）和买入持有的回撤 |
+| `failed` | A12 触发过没有 |
+| `vxn` | 空（价格文件里没有 VXN，N10） |
+| `sgov_tr` | 同一份价格文件里 SGOV 当天的收益（只印） |
+| `notes` | 换了价格文件、缺收益、A12 的说明 |
+| `code_commit`、`code_modified`、`prev_sha256` | 同主账本 |
+
+- 核对 A：`python -m ai_trading_system.research_probes.forward_deepdd guard --daily-root <日报状态根> --snapshot-root <长历史快照根>`（只读；不给 `--price-file` 就用主账本最后一行的价格文件；快照根默认是代码根下的 `data/raw/research/qqq_long_history`，电脑上快照在主工作区的这个目录里）核快照最后一个 DTB3 原值等于模块常数（核 sha256 以后读，空值不算）；核 2018 年以来最后一个收盘新高到 2024-01-02 之间没有收盘 ≤ 0.80 × H0（起点不在警戒中）；从 2024-01-02 走到 2026-12-08，印起点以前每段警戒和每个决定的日子（只此一处印，周汇总不印）；2026-12-09 不能在加仓中（在警戒中是合法状态）。`append` 和 `check --daily-root` 只跑后两条（它们从价格文件就能核；DTB3 常数 2026-12-09 在电脑上读过，测试钉住了它，研究工作区里没有快照）。不过就这条线一行都不写、退出 1，停下交人。
+- 核对 B：每次追加，已写的行（和这一次前面刚算出的行）用这次的价格文件重走以后，状态、决定、`w_held`、`w_end`、`trade_to`、`failed` 都不变（容差 1e-12），变了就停、不写。
+- 读坏不挡主账本和别的线；新文件允许落后主账本，下一次 `append` 补齐；一次追加和分几次追加写出来的字节一样；主账本还没有 2026-12-09 以后的行时不建文件，印「深跌线自 2026-12-09 起记，还没有行」。退出 1 时只有 `forward_deepdd:` 报错，就是别的都写好了：照常提交，把报错的那几行报给循环线程。
+- `check` 另核新文件的链、行号、从起点起和主账本逐行对上、键、行内等式（`dd_h0`、两腿、漂移、三套收益、四条净值、回撤，容差 1e-12）、前后衔接，坏行只印行号和原因；给了 `--daily-root` 再用最后一行的 `rule_price_file` 重走全程；`check --day <日期> --daily-root` 重读那一行的 `rule_price_file`、重走到那天，核写着的和重算的一样。
+- `weekly` 在闸门线后面加「深跌线」一节：现在的状态一行（离 H0 多少、警戒线、L/H、两腿、持有、止损线）；深跌线（主算）、深跌线（稳健）、买入持有、一直 1.1 倍四行（交易日、缺收益、累计、最大回撤、平均敞口）；开在 1.2 的天数、利息、成交成本；「加过仓的警戒 n/5」；回撤预算（深跌线回撤减买入持有回撤的最低值，对 −5 点）；对一直 1.1 倍和买入持有的累计对数差（满 252 个有收益的交易日另印几何年化差）；借钱按同一价格文件的 SGOV 加利差另算一组（只印）；起点以来的事件；「深跌线落后主账本 N 行」。还没有行时只印「深跌线自 2026-12-09 起记，还没有行。」和落后行数。描述，不判。
+- 前瞻记录 F0012（`../_loop/forward_records.md`「深跌线」），判法照冻结的 A12、A13。历史否决检查（需求第 6 节，C 区）第 9 期另做，不在这个模块。
+
 ## 什么时候、谁做
 
-- 每周五研究会话在电脑上跑（和周五摘要同一次，不新增定时任务）：`append --through <最近一次跑完的日报的 as_of 日期> --daily-root <日报状态根>`，`weekly --daily-root <日报状态根>`，`check`，`pytest tests/test_research_forward_ledger.py tests/test_research_forward_added.py tests/test_research_forward_frozen.py tests/test_research_forward_gate.py -k committed`；提交 `ledger.jsonl`、`weekly.md`、（2026-11-19 以后）`added_lines.jsonl`、（2026-11-23 以后）`frozen_lines.jsonl` 和（2026-11-24 以后）`gate_lines.jsonl`（A 区）并发布。退出 1 时照上面「冻结的线」「闸门线（提示）」两节读。追加批是 A 区，门不跑测试，所以那两条测试（核入库的账本、周汇总盖住每一行）在提交前跑；循环线程在云端核行和指纹时，在套好的 tree 上再跑同一条，过了才回「可以发布」（2026-10-23 起，第 6 期第 3.3 节）。第一次从 2026-10-12 回填。要不要改成每天自动，跑两周以后再定。
+- 每周五研究会话在电脑上跑（和周五摘要同一次，不新增定时任务）：`append --through <最近一次跑完的日报的 as_of 日期> --daily-root <日报状态根>`，`weekly --daily-root <日报状态根>`，`check`，`pytest tests/test_research_forward_ledger.py tests/test_research_forward_added.py tests/test_research_forward_frozen.py tests/test_research_forward_gate.py tests/test_research_forward_deepdd.py -k committed`；提交 `ledger.jsonl`、`weekly.md`、（2026-11-19 以后）`added_lines.jsonl`、（2026-11-23 以后）`frozen_lines.jsonl`、（2026-11-24 以后）`gate_lines.jsonl` 和（2026-12-09 以后）`deepdd_lines.jsonl`（A 区）并发布。深跌线第一次追加以前先跑一次 `python -m ai_trading_system.research_probes.forward_deepdd guard --daily-root <日报状态根> --snapshot-root <长历史快照根>`，输出原样交给循环线程（只这一次）。退出 1 时照上面「冻结的线」「闸门线（提示）」「深跌线」三节读。追加批是 A 区，门不跑测试，所以那两条测试（核入库的账本、周汇总盖住每一行）在提交前跑；循环线程在云端核行和指纹时，在套好的 tree 上再跑同一条，过了才回「可以发布」（2026-10-23 起，第 6 期第 3.3 节）。第一次从 2026-10-12 回填。要不要改成每天自动，跑两周以后再定。
 - 周汇总 `weekly.md`：自 2026-10-12（含回填）和自 2026-10-21（前瞻）两段，各线的累计收益、最大回撤、平均敞口，日报模型和 F0001 各自的对照（同平均敞口的固定敞口），F0001 对它的累计对数差（前瞻那段是「研究的实际收益」，即 F0008 第 2 行的读数；满 252 个交易日另印几何年化差），和按周的收益；给了 `--daily-root` 再印 QQQ 月末总收益离运行最高（`research_bench.segments` 的划段规则，只印现在的状态：开段或未开段）和现金按 SGOV 的一组（只印）；TRADING-2565-139 起两张主表各加满仓 1.0 一行，给了 `--daily-root` 再分日报线换包前后（上一节）。周五摘要引一行。描述，不判。
 - 核对：前瞻记录 F0001 和 F0005（`../_loop/forward_records.md`）在 QQQ 按同一规则划出下一个完整慢熊段或长牛段时逐条核，记对错和记分表第 3 节的四列；中间每季度在周五摘要印一行描述，不判。同一配置连续两次慢熊段核对为对之前，不拿它开题或改日报。
 

@@ -30,6 +30,7 @@ from ai_trading_system.research_probes import entry_structure_shift as es
 from ai_trading_system.research_probes import entry_timing_counts as ec
 from ai_trading_system.research_probes import exit_rules_counts as xc
 from ai_trading_system.research_probes import forward_added as fa
+from ai_trading_system.research_probes import forward_deepdd as fd
 from ai_trading_system.research_probes import forward_frozen as ff
 from ai_trading_system.research_probes import forward_ledger as fl
 from ai_trading_system.research_probes import structure_shift_ladder as sl
@@ -252,6 +253,12 @@ def _point_at_synthetic(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ff, "ANCHOR_AT", ANCHOR_AT)
     monkeypatch.setattr(ff, "PRINTED", PRINTED)
     monkeypatch.setattr(ff, "PRINTED_FLOOR", PRINTED_FLOOR)
+
+
+@pytest.fixture(autouse=True)
+def _deepdd_after_these_files(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The deep-drawdown line (TRADING-2565-144) starts after these synthetic files end."""
+    monkeypatch.setattr(fd, "DEEPDD_START", date(2027, 6, 1))
 
 
 @pytest.fixture()
