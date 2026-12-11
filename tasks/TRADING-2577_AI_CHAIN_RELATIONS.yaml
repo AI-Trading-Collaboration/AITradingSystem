@@ -1,0 +1,9 @@
+schema_version: task.v1
+id: TRADING-2577_AI_CHAIN_RELATIONS
+area: 研究 / AI 产业链关系检验第一批（重现 v0、M1、M2，第 1 到 3 步）
+priority: P2
+status: IN_PROGRESS
+next_owner: pi（TRADING-2577-01 数据入口和登记册，C 区）
+next_step: TRADING-2577-01：pi 照 brief 写 research_data/ai_chain_relations.py，补丁加规格、窗口条目 ai_chain_2017_2026_seen 和登记册 research/_ai_chain_relations/prereg.yaml；Baker 运行一次 approve.ps1 后发布；电脑上 fetch、check 各一次；然后 -02（B 区）分析模块，check、run 各一次
+acceptance: 见 docs/requirements/TRADING-2577_AI_Chain_Relations.md 第 6 节：-01 验收测试（规格、窗口不进 question_windows、SEC 分页和名字核对、fund.json 按字节拷、fund_guard、check 不印价格）和登记册格式测试过；-02 三步的重现验收逐项对参考读数，结果文件 relation-evidence/0；整套测试过
+notes: production_effect=none；broker_action=none；requirement=docs/requirements/TRADING-2577_AI_Chain_Relations.md；owner_decision:TRADING-2577:2026-12-11:ai_chain_relations_batch1（Baker 2026-12-11 17:01:20 JST 在卡上选「开,登记进公开仓库」）；不是 QQQ 课题，不进 question_windows、前瞻账本和 QQQ 家族台账；价格只用 FMP，申报只用 SEC，朝凪的 fund.json 只读、只给第 1 步；价格、申报列表和明细不进仓库；三步都是重现看过的历史，结论最高 B 级
