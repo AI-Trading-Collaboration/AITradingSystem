@@ -1,0 +1,962 @@
+# AI 产业链关系检验的登记册（TRADING-2577，第一批；GOV-008 C 区：research/*/prereg.yaml）。
+#
+# 决定：owner_decision:TRADING-2577:2026-12-11:ai_chain_relations_batch1。Baker 2026-12-11 17:01 JST
+# 在卡上选「开,登记进公开仓库」。登记日期以这个文件进 main 的提交为准（公开仓库的历史可查）。
+#
+# 这不是研究台（research_bench）的问题：目录名以下划线开头，question_directories 不把它当问题，
+# 研究台的 load_prereg 不读它。它记的是朝凪（Baker 自己的系统）2026-12-11 写死的 v0 规则、看过的
+# 全部检验次数、两项先行测量和跑前写死的判定规则。第一批只重现，不产出新证据：重现成功也不把任何
+# 一条升格，历史上的结论最高 B 级。
+#
+# 字段：每条关系是 R5 的九项（mechanism 机制、part 对应哪一部分、horizon 周期、carrier 载体数字、
+# timing 事前还是事后、scope 适用范围、right_wrong 怎样算对和错、family 族、registered 登记日期）加
+# id、definition、status。part、horizon、timing、scope 用 relation-evidence/0 的写法：part bench =
+# 相对基准的涨跌，chain = 上游篮子减 RSP；timing pre = 结果窗口开始前就知道，post = 随事件公布；
+# scope general = 一般规律，ai_cycle = AI 周期特有（只用 2023 年以后下结论）。
+# v0 的规则文件没有写机制，这里照写「v0 未写」，不替朝凪补。
+# 改这个文件要新的决定号（C 区）；看完结果再加的东西进下一批，带新日期。
+
+schema_version: ai_chain_relations_prereg.v1
+task: TRADING-2577
+owner_decision: owner_decision:TRADING-2577:2026-12-11:ai_chain_relations_batch1
+requirement: docs/requirements/TRADING-2577_AI_Chain_Relations.md
+registered: 2026-12-11
+frozen_by_chaonagi: 2026-12-11
+seen: true
+definition_basis: "v0 实际执行的定义 = backtest-rules-v0.md 的规则文字 + 需求第 4.2 节的 D1–D12（规则文字和脚本不一样的地方照脚本）。以后每季重跑（R9）照这个。"
+reference_files: [backtest-rules-v0.md, v0_build.py, v0_test.py, v0_test2.py, m12.py, m2c.py, evidence-v0.json]
+scope_rules:
+  - id: ai_cycle_from_2023
+    text: "AI 周期的关系只用 2023-01-01 以后下结论，之前只作对照。"
+  - id: historical_grade_b_at_most
+    text: "历史上的结论最高 B 级。"
+  - id: forward_confirmation
+    text: "最后由往前记的预测确认（R9，以后接上）。"
+
+families:
+  - id: earnings-direction
+    name: "财报反应和之后 20 日的方向"
+    trials_reported: 41
+    trials_seen: 46
+    trials_corrected: 46
+    status: active
+    note: "校正按看过的 46 次。三个脚本算了规则里的 40 次方向检验（缺规则 19 对之后 20 日那一次，D9），又多跑了 5 次（reported: false）；朝凪记的 41 = 这 40 次 + 规则 19 对之后 20 日那一次（不是这三个脚本算的）；看过的 46 = 脚本的 45 次 + 那一次（D10）。同一信号换阈值算两次。"
+  - id: earnings-size
+    name: "财报反应的幅度"
+    trials_reported: 2
+    trials_seen: 2
+    trials_corrected: 2
+    status: active
+    note: "秩相关。"
+  - id: earnings-fact
+    name: "财报的事实这一段（R6 的两段分开报）"
+    trials_reported: 1
+    trials_seen: 3
+    trials_corrected: 3
+    status: pending
+    note: "脚本里跑过 3 次，v0-results.md 事后分组那一节报过 1 次（同层毛利率方向说中本公司的占 58%，就是 v0f-peergm-gm）；第一批只登记、不重现、不判。"
+  - id: chain-price
+    name: "链路 1 的价格这一段（M2）"
+    trials_reported: 2
+    trials_seen: 2
+    trials_corrected: 2
+    status: active
+    note: "12-11 跑前写的成功标准；只读 2023 年以后一段，上限 lead。"
+
+judgment:
+  values: [evidence, lead, none, untestable, pending]
+  order:
+    - verdict: pending
+      when: "这一批不跑的（第一批是 earnings-fact 族的三条，作废的 v0f-guidedgm-gm 也在内）：登记了，没跑。"
+    - verdict: untestable
+      when: "status 是 void，或缺数据（写明缺什么）。"
+    - verdict: evidence
+      when: "族内按 Holm 校正后 p < 0.05，并且两段方向一致。"
+    - verdict: lead
+      when: "没校正 p < 0.05，两段方向一致，过不了校正。"
+    - verdict: none
+      when: "没校正 p < 0.05 但两段方向不一致（Holm 过了也一样）；note 写「全样本 p < 0.05，两段方向相反」。"
+    - verdict: none
+      when: "没校正 p ≥ 0.05，并且能检出的效应不大于事先说好的大小。"
+    - verdict: untestable
+      when: "没校正 p ≥ 0.05，能检出的效应大于事先说好的大小。"
+  first_match_wins: true
+  cap:
+    max_verdict: lead
+    relations: [M2a, M2b]
+    when: "适用范围或分段是 2026-12-11 看过同一批数据之后才定的（M2 只用 2023 年以后下结论就是），历史上最多判 lead。"
+  correction:
+    method: holm
+    alpha: 0.05
+    within: family
+    print_only: [bh_q]
+    note: "v0 用 Bonferroni（p < 0.05 ÷ 次数）；这里换成 Holm（接收方有自己的做法就用它的），判定对照里写这个原因。"
+  family_p:
+    earnings-direction: "对 50% 的双侧精确二项（evidence-v0.json 的 stat.p）；秩相关的 p 只印"
+    earnings-size: "秩相关的 p（正态近似 erfc(|t| / √2)，t = ρ√((n − 2) / (1 − ρ²))）"
+    chain-price: "M2a、M2b 各自的双侧精确二项"
+  halves:
+    names: [2025 年及以前, 2026 年]
+    direction: "两段的命中率都在 50% 的同一侧；正好 50% 不算一致。"
+    size: "两段的秩相关同号。"
+    min_rows: 8
+    short: "哪一段次数不足 8，两段方向一致这一条就不满足。"
+    chain-price: "M2 没有两段：事先写的分段（2022 及以前、2023 以后）照印，判定读 2023 年以后。"
+  preset_size:
+    direction:
+      hit_rate: 0.60
+      set_after_look: true
+      note: "朝凪 2026-12-11 看过 v0 的结果以后定的（v0-results.md、evidence-v0.json 都这样写）。"
+    size:
+      rank: 0.20
+      set_after_look: true
+      note: "写需求时定的，也在看过 v0 以后。"
+    chain-price-m2a:
+      share: 0.60
+    chain-price-m2b:
+      over_p0: 0.10
+    use: "事先说好的大小只分 none 和 untestable，不影响 evidence 和 lead。"
+  detectable:
+    direction: "0.5 + 1.4 ÷ √n（双侧 5%，检出概率 80%）"
+    size: "2.8 ÷ √(n − 3)"
+    m2a: "0.5 + 1.4 ÷ √n"
+    m2b: "p0 + 2.8 × √(p0(1 − p0) ÷ n)"
+    conservative: "同一个反应日的几次财报算一个独立样本，n 换成不同反应日的个数；只印，判定用上面那个。"
+  intervals:
+    hit: "Wilson 95%（z = 1.96）"
+    rank: "Fisher z：atanh(ρ) ± 1.96 ÷ √(n − 3)"
+  thresholds: "按中位数的（规则 11、15、17、23，和多跑的 v0x-beat-react（v0_test.py 第 60 行）、v0x-gmsurp-med-react（v0_test2.py 第 27 行）），中位数只在 2025 年及以前的全部行上算一次，两段都用它。"
+  extensions: "第 4 条的 none 加注和 run.status 是对 relation-evidence/0 的补充，结果交回时告诉朝凪。"
+
+measurements:
+  - id: M1
+    name: "涨跌拆成四部分（大盘、链、层、公司自己）的占比"
+    counted: false
+    note: "描述，不是检验，不进任何族。RSP 口径为主、SPY 并排；剔除 35 只的市场篮子要成分股权重，写 untestable。"
+
+post_hoc_looks:
+  - id: control-1
+    text: "对照一：篮子换成 21 家里属于上游的 15 家，每家在自己的反应日不进篮子，重算 M2a（m2c.py）。"
+    counted: false
+  - id: control-2
+    text: "对照二：15 家任何一家的反应日里、前后一天都不是买家事件日的那些天，算同样的比例和倍数（安慰剂）。"
+    counted: false
+  - id: gm-up-react-up-drift
+    text: "毛利率上升且当天上涨之后的 20 日（v0_test2.py 50–53 行）。"
+    counted: false
+  - id: gm-up-react-down-drift
+    text: "毛利率上升且当天下跌之后的 20 日（同上）。"
+    counted: false
+  - id: gm-down-react-up-drift
+    text: "毛利率下降且当天上涨之后的 20 日（同上）。"
+    counted: false
+  - id: gm-down-react-down-drift
+    text: "毛利率下降且当天下跌之后的 20 日（同上）。"
+    counted: false
+  - id: mem-rule-22
+    text: "存储层单看规则 22。"
+    counted: false
+  - id: beat-range-react
+    text: "超过指引上限和在区间内的当天反应（v0-results.md 事后分组那一节）。"
+    counted: false
+post_hoc_note: "看过但不计次数，理由照规则文件「事后才分的组：只算线索，不算检验」。数到 50 次也不改第一批任何判定：方向类最小的 p 是规则 20 的 0.00449，46 次的第一道门槛 0.00109。"
+
+relations:
+  - id: v0-1
+    family: earnings-direction
+    rule: 1
+    definition: "backtest-rules-v0.md 第 1 条"
+    name: "财报前 20 日相对基准的涨跌，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "财报前 20 日相对基准的涨跌"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-2
+    family: earnings-direction
+    rule: 2
+    definition: "backtest-rules-v0.md 第 2 条"
+    name: "上次财报的反应方向，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "上次财报的反应方向"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-3
+    family: earnings-direction
+    rule: 3
+    definition: "backtest-rules-v0.md 第 3 条"
+    name: "上次财报后 20 日的走向，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "上次财报后 20 日的走向"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-4
+    family: earnings-direction
+    rule: 4
+    definition: "backtest-rules-v0.md 第 4 条 + 需求 4.2 D8、D12"
+    name: "市销率相对自己过去，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "市销率相对自己过去"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-5
+    family: earnings-direction
+    rule: 5
+    definition: "backtest-rules-v0.md 第 5 条 + 需求 4.2 D8、D12"
+    name: "市盈率相对自己过去，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "市盈率相对自己过去"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-6
+    family: earnings-direction
+    rule: 6
+    definition: "backtest-rules-v0.md 第 6 条 + 需求 4.2 D12"
+    name: "上一季毛利率的环比变化，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "上一季毛利率的环比变化"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-7
+    family: earnings-direction
+    rule: 7
+    definition: "backtest-rules-v0.md 第 7 条 + 需求 4.2 D12"
+    name: "上一季收入同比增速的变化，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "上一季收入同比增速的变化"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-8
+    family: earnings-direction
+    rule: 8
+    definition: "backtest-rules-v0.md 第 8 条 + 需求 4.2 D1"
+    name: "同层先报公司的反应，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "同层先报公司的反应"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-9
+    family: earnings-direction
+    rule: 9
+    definition: "backtest-rules-v0.md 第 9 条 + 需求 4.2 D2"
+    name: "同层公司最近的毛利率变化，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "同层公司最近的毛利率变化"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-10
+    family: earnings-direction
+    rule: 10
+    definition: "backtest-rules-v0.md 第 10 条 + 需求 4.2 D3"
+    name: "前 21 天其他公司的财报反应，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "前 21 天其他公司的财报反应"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-11
+    family: earnings-direction
+    rule: 11
+    definition: "backtest-rules-v0.md 第 11 条 + 需求 4.2 D4、D12"
+    name: "四家云厂商 capex 合计的环比（对中位数），对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "四家云厂商 capex 合计的环比（对中位数）"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-12
+    family: earnings-direction
+    rule: 12
+    definition: "backtest-rules-v0.md 第 12 条 + 需求 4.2 D5"
+    name: "公司上次指引的毛利率方向，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "公司上次指引的毛利率方向"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: void
+    note: "void: 指引毛利率口径不一"
+  - id: v0-13-react
+    family: earnings-direction
+    rule: 13
+    definition: "backtest-rules-v0.md 第 13 条 + 需求 4.2 D11"
+    name: "收入对上次指引中值，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "收入对上次指引中值"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-13-drift
+    family: earnings-direction
+    rule: 13
+    definition: "backtest-rules-v0.md 第 13 条 + 需求 4.2 D11"
+    name: "收入对上次指引中值，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "收入对上次指引中值"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-14-react
+    family: earnings-direction
+    rule: 14
+    definition: "backtest-rules-v0.md 第 14 条 + 需求 4.2 D7、D11"
+    name: "收入超过指引上限还是低于下限，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "收入超过指引上限还是低于下限"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-14-drift
+    family: earnings-direction
+    rule: 14
+    definition: "backtest-rules-v0.md 第 14 条 + 需求 4.2 D7、D11"
+    name: "收入超过指引上限还是低于下限，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "收入超过指引上限还是低于下限"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-15-react
+    family: earnings-direction
+    rule: 15
+    definition: "backtest-rules-v0.md 第 15 条 + 需求 4.2 D11"
+    name: "新指引中值对本季收入（对中位数），对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "新指引中值对本季收入（对中位数）"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-15-drift
+    family: earnings-direction
+    rule: 15
+    definition: "backtest-rules-v0.md 第 15 条 + 需求 4.2 D11"
+    name: "新指引中值对本季收入（对中位数），对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "新指引中值对本季收入（对中位数）"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-16-react
+    family: earnings-direction
+    rule: 16
+    definition: "backtest-rules-v0.md 第 16 条 + 需求 4.2 D11"
+    name: "新指引的环比减本季的环比，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "新指引的环比减本季的环比"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-16-drift
+    family: earnings-direction
+    rule: 16
+    definition: "backtest-rules-v0.md 第 16 条 + 需求 4.2 D11"
+    name: "新指引的环比减本季的环比，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "新指引的环比减本季的环比"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-17-react
+    family: earnings-direction
+    rule: 17
+    definition: "backtest-rules-v0.md 第 17 条 + 需求 4.2 D11"
+    name: "新指引中值对上次指引中值（对中位数），对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "新指引中值对上次指引中值（对中位数）"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-17-drift
+    family: earnings-direction
+    rule: 17
+    definition: "backtest-rules-v0.md 第 17 条 + 需求 4.2 D11"
+    name: "新指引中值对上次指引中值（对中位数），对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "新指引中值对上次指引中值（对中位数）"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-18-react
+    family: earnings-direction
+    rule: 18
+    definition: "backtest-rules-v0.md 第 18 条 + 需求 4.2 D6、D11"
+    name: "新指引的毛利率减本季毛利率，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "新指引的毛利率减本季毛利率"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: void
+    note: "void: 指引毛利率口径不一"
+  - id: v0-18-drift
+    family: earnings-direction
+    rule: 18
+    definition: "backtest-rules-v0.md 第 18 条 + 需求 4.2 D6、D11"
+    name: "新指引的毛利率减本季毛利率，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "新指引的毛利率减本季毛利率"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: void
+    note: "void: 指引毛利率口径不一"
+  - id: v0-19-react
+    family: earnings-direction
+    rule: 19
+    definition: "backtest-rules-v0.md 第 19 条 + 需求 4.2 D5"
+    name: "本季毛利率减上次指引的毛利率，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "本季毛利率减上次指引的毛利率"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: void
+    note: "void: 指引毛利率口径不一"
+  - id: v0-19-drift
+    family: earnings-direction
+    rule: 19
+    definition: "backtest-rules-v0.md 第 19 条 + 需求 4.2 D5、D9"
+    name: "本季毛利率减上次指引的毛利率，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "本季毛利率减上次指引的毛利率"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: void
+    note: "void: 指引毛利率口径不一；这一次不是三个脚本算的（D9），新代码照规则文字算，只印"
+  - id: v0-20-react
+    family: earnings-direction
+    rule: 20
+    definition: "backtest-rules-v0.md 第 20 条"
+    name: "毛利率环比的方向，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "毛利率环比的方向"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-20-drift
+    family: earnings-direction
+    rule: 20
+    definition: "backtest-rules-v0.md 第 20 条"
+    name: "毛利率环比的方向，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "毛利率环比的方向"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-21-react
+    family: earnings-direction
+    rule: 21
+    definition: "backtest-rules-v0.md 第 21 条"
+    name: "营业利润率环比的方向，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "营业利润率环比的方向"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-21-drift
+    family: earnings-direction
+    rule: 21
+    definition: "backtest-rules-v0.md 第 21 条"
+    name: "营业利润率环比的方向，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "营业利润率环比的方向"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-22-react
+    family: earnings-direction
+    rule: 22
+    definition: "backtest-rules-v0.md 第 22 条 + 需求 4.2 D12"
+    name: "收入同比增速的变化，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "收入同比增速的变化"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-22-drift
+    family: earnings-direction
+    rule: 22
+    definition: "backtest-rules-v0.md 第 22 条 + 需求 4.2 D12"
+    name: "收入同比增速的变化，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "收入同比增速的变化"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-23-react
+    family: earnings-direction
+    rule: 23
+    definition: "backtest-rules-v0.md 第 23 条"
+    name: "收入环比（对中位数），对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "收入环比（对中位数）"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-23-drift
+    family: earnings-direction
+    rule: 23
+    definition: "backtest-rules-v0.md 第 23 条"
+    name: "收入环比（对中位数），对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "收入环比（对中位数）"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-24-react
+    family: earnings-direction
+    rule: 24
+    definition: "backtest-rules-v0.md 第 24 条 + 需求 4.2 D12"
+    name: "存货天数的同比变化，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "存货天数的同比变化"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-24-drift
+    family: earnings-direction
+    rule: 24
+    definition: "backtest-rules-v0.md 第 24 条 + 需求 4.2 D12"
+    name: "存货天数的同比变化，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "存货天数的同比变化"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-25-react
+    family: earnings-direction
+    rule: 25
+    definition: "backtest-rules-v0.md 第 25 条 + 需求 4.2 D12"
+    name: "capex÷折旧的同比变化，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "capex÷折旧的同比变化"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-25-drift
+    family: earnings-direction
+    rule: 25
+    definition: "backtest-rules-v0.md 第 25 条 + 需求 4.2 D12"
+    name: "capex÷折旧的同比变化，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "capex÷折旧的同比变化"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-26
+    family: earnings-direction
+    rule: 26
+    definition: "backtest-rules-v0.md 第 26 条"
+    name: "反应日的方向，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "反应日的方向"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-27
+    family: earnings-direction
+    rule: 27
+    definition: "backtest-rules-v0.md 第 27 条"
+    name: "反应日的方向，只看超过 2 个平常日的，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "反应日的方向，只看超过 2 个平常日的"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-28
+    family: earnings-direction
+    rule: 28
+    definition: "backtest-rules-v0.md 第 28 条"
+    name: "反应日的方向，只看不到 2 个平常日的，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "反应日的方向，只看不到 2 个平常日的"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-29
+    family: earnings-size
+    rule: 29
+    definition: "backtest-rules-v0.md 第 29 条"
+    name: "这家公司之前各次财报反应幅度的均值，对财报反应日相对基准的幅度"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "这家公司之前各次财报反应幅度的均值"
+    timing: pre
+    scope: general
+    right_wrong: "秩相关为正算对，为负算错；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0-30
+    family: earnings-size
+    rule: 30
+    definition: "backtest-rules-v0.md 第 30 条"
+    name: "之前 60 日相对基准的日波动，对财报反应日相对基准的幅度"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "之前 60 日相对基准的日波动"
+    timing: pre
+    scope: general
+    right_wrong: "秩相关为正算对，为负算错；判定照 judgment"
+    registered: 2026-12-11
+    reported: true
+    status: active
+  - id: v0x-beat-react
+    family: earnings-direction
+    definition: "需求第 3.2 节：v0 脚本多跑的一次，v0 没报告（v0_test.py 第 60 行）"
+    name: "过去超指引的比例（对中位数），对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "过去超指引的比例（对中位数）"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: false
+    status: active
+    note: "v0 没报告"
+  - id: v0x-react5-drift
+    family: earnings-direction
+    definition: "需求第 3.2 节：v0 脚本多跑的一次，v0 没报告（v0_test.py 第 66 行）"
+    name: "5 日反应，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "5 日反应"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: false
+    status: active
+    note: "v0 没报告；两个窗口有 4 天重叠（规则文件写了不用，脚本照样算过）"
+  - id: v0x-gmsurp-med-react
+    family: earnings-direction
+    definition: "需求第 3.2 节：v0 脚本多跑的一次，v0 没报告（v0_test2.py 第 27 行）"
+    name: "本季毛利率减上次指引的毛利率（对中位数），对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "本季毛利率减上次指引的毛利率（对中位数）"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: false
+    status: void
+    note: "void: 指引毛利率口径不一；v0 没报告；和规则 19 同一个信号换阈值，两个都看过，算两次，只是不判"
+  - id: v0x-score-react
+    family: earnings-direction
+    definition: "需求第 3.2 节：v0 脚本多跑的一次，v0 没报告（v0_test2.py 第 47 行）"
+    name: "三项事实合计，对财报反应日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "1d"
+    carrier: "三项事实合计（规则 20、22、23 的符号相加）"
+    timing: post
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: false
+    status: active
+    note: "v0 没报告"
+  - id: v0x-score-drift
+    family: earnings-direction
+    definition: "需求第 3.2 节：v0 脚本多跑的一次，v0 没报告（v0_test2.py 第 48 行）"
+    name: "三项事实合计，对反应日之后 20 个交易日相对基准的方向"
+    mechanism: "v0 未写"
+    part: bench
+    horizon: "20d"
+    carrier: "三项事实合计（规则 20、22、23 的符号相加）"
+    timing: pre
+    scope: general
+    right_wrong: "信号减阈值和结果同号算对（命中），异号算错；结果为 0 的行不进分母；判定照 judgment"
+    registered: 2026-12-11
+    reported: false
+    status: active
+    note: "v0 没报告"
+  - id: v0f-peergm-gm
+    family: earnings-fact
+    definition: "需求第 3.2 节：v0 脚本里跑过的事实这一段"
+    name: "同层最近的毛利率方向，对本公司毛利率方向"
+    mechanism: "v0 未写"
+    part: company
+    horizon: "1q"
+    carrier: "同层最近的毛利率方向"
+    timing: pre
+    scope: general
+    right_wrong: "方向相同算对，相反算错；第一批不判"
+    registered: 2026-12-11
+    reported: true
+    status: pending
+    note: "第一批只登记，不重现、不判；v0-results.md 事后分组那一节报过（说中 58%）"
+  - id: v0f-gmprev-gm
+    family: earnings-fact
+    definition: "需求第 3.2 节：v0 脚本里跑过的事实这一段"
+    name: "本公司上季毛利率方向，对本季毛利率方向"
+    mechanism: "v0 未写"
+    part: company
+    horizon: "1q"
+    carrier: "本公司上季毛利率方向"
+    timing: pre
+    scope: general
+    right_wrong: "方向相同算对，相反算错；第一批不判"
+    registered: 2026-12-11
+    reported: false
+    status: pending
+    note: "第一批只登记，不重现、不判"
+  - id: v0f-guidedgm-gm
+    family: earnings-fact
+    definition: "需求第 3.2 节：v0 脚本里跑过的事实这一段"
+    name: "上次指引的毛利率方向，对本季实际毛利率方向"
+    mechanism: "v0 未写"
+    part: company
+    horizon: "1q"
+    carrier: "上次指引的毛利率方向"
+    timing: pre
+    scope: general
+    right_wrong: "方向相同算对，相反算错；第一批不判"
+    registered: 2026-12-11
+    reported: false
+    status: void
+    note: "void: 指引毛利率口径不一（用的是规则 12 的指引毛利率）"
+  - id: M2a
+    family: chain-price
+    definition: "需求第 6.1 节（照 m12.py、m2c.py）"
+    name: "四家买家正式财报的反应日，上游篮子减 RSP 的绝对值是否大于平常"
+    mechanism: "买家的 capex 一两个季度后变成上游的收入；买家财报公布 capex 和指引的那天，上游的价格先动（链路判断 e1 的价格面）"
+    part: chain
+    horizon: "1d"
+    carrier: "MSFT、GOOGL、AMZN、META 带 2.02 的正式财报（8-K）"
+    timing: post
+    scope: ai_cycle
+    right_wrong: "事件日 |x| 超过前 60 个交易日 |x| 中位数的比例，对 50% 双侧精确二项；判定照 judgment，读 2023 年以后，上限 lead"
+    registered: 2026-12-11
+    status: active
+    note: "12-11 跑前写的成功标准：比例的 Wilson 下限 > 50%，照印在结果的 note 里，和判定并排"
+  - id: M2b
+    family: chain-price
+    definition: "需求第 6.1 节（照 m12.py）"
+    name: "四家买家正式财报的反应日，上游篮子减 RSP 和买家减 RSP 是否同号"
+    mechanism: "买家的 capex 一两个季度后变成上游的收入；买家财报公布 capex 和指引的那天，上游的价格先动（链路判断 e1 的价格面）"
+    part: chain
+    horizon: "1d"
+    carrier: "当天发财报的买家收益平均减 RSP 的符号"
+    timing: post
+    scope: ai_cycle
+    right_wrong: "事件日同号数对同一段平常日同号比例 p0 的双侧精确二项；判定照 judgment，读 2023 年以后，上限 lead"
+    registered: 2026-12-11
+    status: active
+    note: "12-11 跑前写的成功标准：事件日比例的下限高于平常日比例，照印在结果的 note 里，和判定并排"

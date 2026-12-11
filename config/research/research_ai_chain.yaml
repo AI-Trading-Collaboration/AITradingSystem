@@ -1,0 +1,67 @@
+# AI chain relations, batch 1 (TRADING-2577): the data the first batch reproduces Chaonagi's v0
+# rules, M1 and M2 on. Owner decision: owner_decision:TRADING-2577:2026-12-11:ai_chain_relations_batch1
+# (Baker chose "open it, register it in the public repository" on 2026-12-11 17:01 JST). Read by
+# src/ai_trading_system/research_data/ai_chain_relations.py only; nothing here feeds the daily run,
+# the research bench's questions or production.
+#
+# Window: the registered owner print ai_chain_2017_2026_seen (2017-01-03 to 2026-12-10, look-back
+# from 2016-06-01), read once per owner decision and listed in no question_windows. 2026-12-10 is
+# the last day of the reference readings; this batch never extends it. All of it was seen on
+# 2026-12-11 by v0, M1 and M2, so nothing read here is new evidence.
+#
+# Prices are FMP's adjusted closes (DATA-022), kept from whatever first day FMP has from
+# price_start; the listing-date table belongs to the analysis batch. Filings are SEC submissions.
+# The fund.json export is Baker's own system's file, frozen by him on 2026-12-11 17:13 JST, copied
+# into the snapshot byte for byte for step 1 only; it is not a price source. Nothing from the
+# snapshot is committed, redistributed or sent to an external model.
+schema_version: research_ai_chain.v1
+window_id: ai_chain_2017_2026_seen
+owner_decision: owner_decision:TRADING-2577:2026-12-11:ai_chain_relations_batch1
+price_start: 2016-06-01
+filing_start: 2016-09-01
+data_end: 2026-12-10
+fund_source: data/raw/research/ai_chain_relations/hold/fund-2026-12-11.json
+redistribution_allowed: false
+external_llm_allowed: false
+
+# Chaonagi's chain.js LAYERS as of 2026-12-11, copied verbatim (layer names and order too).
+layers:
+  - {id: buyer, tickers: [MSFT, GOOGL, AMZN, META, ORCL, CRWV, NBIS, IREN]}
+  - {id: server, tickers: [DELL, SMCI, HPE]}
+  - {id: chip, tickers: [NVDA, AMD, AVGO, MRVL, INTC, QCOM, ARM]}
+  - {id: mem, tickers: [MU, SNDK, WDC, STX]}
+  - {id: net, tickers: [ANET, COHR, LITE, CIEN]}
+  - {id: fab, tickers: [TSM, ASML, AMAT, LRCX, KLAC]}
+  - {id: dc, tickers: [VRT, ETN, CEG, VST]}
+# Market and sector references: RSP is the main market factor of step 2, SPY the side-by-side one
+# and the trading calendar; SMH and QQQ are the benches of fund.json's reactions.
+benchmarks: [SPY, RSP, SMH, QQQ]
+
+# The 21 issuers whose 8-K item 2.02 dates step 3 uses (the reference script fetch_sec.py's CIKs;
+# Broadcom and Marvell also under their earlier registrants). entity_pattern must match the
+# submissions name or one of its former names, case-insensitive; a mismatch stops the fetch before
+# any price is requested or any file is written. The patterns were not printed on the computer
+# beforehand (the cloud cannot reach sec.gov); a pattern that blocks is a one-line spec change and
+# a new owner approval.
+issuers:
+  - {id: MSFT, ciks: [789019], entity_pattern: "^microsoft"}
+  - {id: GOOGL, ciks: [1652044], entity_pattern: "^alphabet"}
+  - {id: AMZN, ciks: [1018724], entity_pattern: "^amazon"}
+  - {id: META, ciks: [1326801], entity_pattern: "^(meta platforms|facebook)"}
+  - {id: ORCL, ciks: [1341439], entity_pattern: "^oracle corp"}
+  - {id: CRWV, ciks: [1769628], entity_pattern: "^coreweave"}
+  - {id: NVDA, ciks: [1045810], entity_pattern: "^nvidia"}
+  - {id: AMD, ciks: [2488], entity_pattern: "^advanced micro devices"}
+  - {id: AVGO, ciks: [1730168, 1649338], entity_pattern: "^broadcom"}
+  - {id: MRVL, ciks: [1835632, 1058057], entity_pattern: "^marvell"}
+  - {id: MU, ciks: [723125], entity_pattern: "^micron"}
+  - {id: WDC, ciks: [106040], entity_pattern: "^western digital"}
+  - {id: STX, ciks: [1137789], entity_pattern: "^seagate"}
+  - {id: SNDK, ciks: [2023554], entity_pattern: "^sandisk"}
+  - {id: AMAT, ciks: [6951], entity_pattern: "^applied materials"}
+  - {id: LRCX, ciks: [707549], entity_pattern: "^lam research"}
+  - {id: KLAC, ciks: [319201], entity_pattern: "^kla"}
+  - {id: SMCI, ciks: [1375365], entity_pattern: "^super micro"}
+  - {id: DELL, ciks: [1571996], entity_pattern: "^dell"}
+  - {id: ANET, ciks: [1596532], entity_pattern: "^arista"}
+  - {id: VRT, ciks: [1674101], entity_pattern: "^(vertiv|gs acquisition)"}

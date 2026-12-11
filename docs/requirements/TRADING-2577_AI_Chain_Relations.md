@@ -1,6 +1,6 @@
 # TRADING-2577 AI 产业链关系检验第一批：重现 v0 和两项先行测量（需求）
 
-- 状态：IN_PROGRESS。TRADING-2577-00 登记决定号、本需求和任务卡；-01（C 区）数据入口、窗口条目和登记册（第 3、4 节）；-02（B 区）分析模块（第 5 节），等电脑上 `fetch` 和 `check` 各跑一次、快照号和 FMP 每只的第一天回来以后再写。
+- 状态：IN_PROGRESS。TRADING-2577-00 登记了决定号、本需求和任务卡；TRADING-2577-01（C 区）加数据入口、窗口条目和登记册（第 3、4 节），不变量 79–81；-02（B 区）分析模块（第 5 节），等电脑上 `fetch` 和 `check` 各跑一次、快照号和 FMP 每只的第一天回来以后再写。
 - 性质：研究，只印。重现别人已经算过的数，不产出新的证据，不改任何仓位。production_effect=none；broker_action=none。
 
 ## 1. Owner decision
@@ -26,7 +26,7 @@
 - 价格：朝凪链路表的 35 只（buyer、server、chip、mem、net、fab、dc 七层），加 SPY、RSP、SMH、QQQ，共 39 只；FMP 含分红和拆股调整的收盘价，`2016-06-01` 起，到 `2026-12-10` 为止，FMP 给多少存多少。`check` 每只印第一天、最后一天、行数、缺口和绝对值最大的三个日收益的日期，不印价格。
 - SEC：8-K、8-K/A、10-Q、10-K、10-QT、10-KT，申报日在 2016-09-01..2026-12-10；事件只认带 2.02 的 8-K。`check` 只印次数。
 - `fund.json`：Baker 12-11 17:13 JST 冻结的副本 `data/raw/research/ai_chain_relations/hold/fund-2026-12-11.json` 按字节拷进快照、记 sha256，不解析、不改写。`check` 只数次数（`fund_guard`：v0 读的是 278 次、2025 年及以前 177 次、2026 年 101 次）。对不上就不跑第 1 步，按第 2 节的顺序第 2、3 步也不算，发卡给 Baker 三个选项。
-- 窗口：`config/research/research_window_registry.yaml` 加 `ai_chain_2017_2026_seen`（2017-01-03..2026-12-10，回看从 2016-06-01，`owner_print_only`，`once_per_owner_decision`，七项 `blocked_usage` 照现有的打印窗口）。它不进 `primary_research_window_policy.yaml` 的任何 `question_windows`（守门测试）；规格自己写窗口号和决定号，采集只认这一个窗口和这一个决定号。
+- 窗口：`config/research/research_window_registry.yaml` 加 `ai_chain_2017_2026_seen`（2017-01-03..2026-12-10，回看从 2016-06-01，`owner_print_only`，`once_per_owner_decision`，`blocked_usage` 照现有的打印窗口抄全：详细需求列的七项，加上现有条目都有的 `broker_order`，共八项）。它不进 `primary_research_window_policy.yaml` 的任何 `question_windows`（守门测试）；规格自己写窗口号和决定号，采集只认这一个窗口和这一个决定号。
 - 不进仓库、不外传、不给外部模型：`fund.json` 副本、价格、申报列表、每次财报一行的表、每天的拆分。
 
 ## 4. 登记册（-01，C 区）
@@ -35,8 +35,8 @@
 
 - 头：决定号、本需求、`frozen_by_chaonagi: 2026-12-11`、`seen: true`；定义 = v0 的规则文字加差异表 D1–D12（参考数是脚本算的，规则文字和脚本不一致的地方照脚本）。
 - 范围：AI 周期的关系只用 2023-01-01 以后下结论，之前只作对照；历史上的结论最高 B 级；最后由往前记的预测确认。
-- 族：`earnings-direction` 看过 46 次（朝凪报告的 41 次 + 脚本多跑的 5 次，按 46 校正）；`earnings-size` 2 次；`earnings-fact` 3 次（只登记，`pending`）；`chain-price`（M2a、M2b）2 次；事后分组只算线索，列在 `post_hoc_looks`，不计次数。M1 是描述，不进族。
-- 判定（跑前写死）：`untestable`（作废或缺数据）→ `evidence`（族内 Holm 校正后 p < 0.05 且两段方向一致）→ `lead`（没校正 p < 0.05、两段一致）→ `none` 加注（没校正 p < 0.05 但两段相反）→ `none`（p ≥ 0.05 且能检出的效应不大于事先说好的大小）→ `untestable`（能检出的效应大于那个大小）→ `pending`（登记了没跑）。范围或分段是看过同一批数据以后才定的，历史上最多 `lead`。
+- 族：`earnings-direction` 看过 46 次（朝凪报告的 41 次 + 脚本多跑的 5 次，按 46 校正）；`earnings-size` 2 次；`earnings-fact` 3 次（报告过 1 次；只登记，`pending`）；`chain-price`（M2a、M2b）2 次；事后分组只算线索，列在 `post_hoc_looks`，不计次数。M1 是描述，不进族。
+- 判定（跑前写死）：`pending`（这一批不跑的，第一批是 `earnings-fact` 三条）→ `untestable`（作废或缺数据）→ `evidence`（族内 Holm 校正后 p < 0.05 且两段方向一致）→ `lead`（没校正 p < 0.05、两段一致）→ `none` 加注（没校正 p < 0.05 但两段相反）→ `none`（p ≥ 0.05 且能检出的效应不大于事先说好的大小）→ `untestable`（能检出的效应大于那个大小）。范围或分段是看过同一批数据以后才定的（M2a、M2b），历史上最多 `lead`。指引毛利率的口径不一，用到它的都作废（规则 12、18、19，多跑的 `v0x-gmsurp-med-react`，事实段的 `v0f-guidedgm-gm`），作废的照样算在次数里。
 
 ## 5. 分析（-02，B 区）
 
