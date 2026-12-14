@@ -2202,6 +2202,56 @@
   "through_2025": 134,
   "total": 193
  },
+ "rule8": {
+  "c": 0,
+  "c_chance": 0.0,
+  "first": null,
+  "first_order": null,
+  "groups": [
+   {
+    "day": "2023-10-29",
+    "layer": "buyer",
+    "orders": 2,
+    "size": 2
+   },
+   {
+    "day": "2024-01-25",
+    "layer": "chip",
+    "orders": 2,
+    "size": 2
+   },
+   {
+    "day": "2026-04-27",
+    "layer": "fab",
+    "orders": 2,
+    "size": 2
+   },
+   {
+    "day": "2026-04-29",
+    "layer": "buyer",
+    "orders": 2,
+    "size": 2
+   },
+   {
+    "day": "2026-10-29",
+    "layer": "buyer",
+    "orders": 3,
+    "size": 3
+   }
+  ],
+  "k_max": 36,
+  "k_min": 32,
+  "matched": 0,
+  "orders": 48,
+  "rank_max": -0.0801366800977788,
+  "rank_min": -0.1689780591294755,
+  "stable": {
+   "k": 32,
+   "ok": false,
+   "rank": -0.1689780591294755
+  },
+  "tried": true
+ },
  "sec": {
   "AMAT": [
    "2017-01-28 bmo",

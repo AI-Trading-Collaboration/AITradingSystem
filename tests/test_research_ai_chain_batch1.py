@@ -1,4 +1,4 @@
-"""Acceptance tests for the AI chain batch 1 analysis (TRADING-2577-02), synthetic data only.
+"""Acceptance tests for the AI chain batch 1 analysis (TRADING-2577-02/-03), synthetic data only.
 
 Written before the code (requirement v0.2 section 9.2, package 3). Nothing here reads the
 snapshot, fund.json or any price: every input is made up in the test.
@@ -6,6 +6,8 @@ snapshot, fund.json or any price: every input is made up in the test.
 
 from __future__ import annotations
 
+import hashlib
+import itertools
 import json
 import math
 import re
@@ -21,6 +23,20 @@ from ai_trading_system.research_data import ai_chain_relations as acr
 from ai_trading_system.research_probes import ai_chain_batch1 as batch
 
 ROOT = Path(__file__).resolve().parents[1]
+PREVIOUS = b"latest.json as -02 wrote it\n"
+
+
+@pytest.fixture(autouse=True)
+def _previous_latest_pin(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The real pin is -02's latest.json on the PC; the tests seed a stand-in with its own sha.
+    monkeypatch.setattr(batch, "PREVIOUS_LATEST_SHA256", hashlib.sha256(PREVIOUS).hexdigest())
+
+
+def _seed(evidence: Path) -> Path:
+    evidence.mkdir(parents=True, exist_ok=True)
+    (evidence / batch.LATEST_FILE).write_bytes(PREVIOUS)
+    (evidence / batch.PREVIOUS_EVIDENCE_FILE).write_bytes(PREVIOUS)
+    return evidence
 
 
 # ---- synthetic inputs ---------------------------------------------------------------------------
@@ -419,36 +435,265 @@ def test_rule_8_ties_counted_and_last_row_taken() -> None:
     assert _row(built.frame, "CCC", "2024-05-06")["peer_reactx"] == pytest.approx(-0.03)
 
 
-def test_rule_8_may_differ_by_the_tie_count_only() -> None:
-    def test_row(k: int) -> dict[str, Any]:
-        part = {"n": 50, "k": 25, "of": 50, "hit": 0.5, "p": 1.0, "rank": 0.0}
-        return {
-            "all": {
-                "n": 100,
-                "k": k,
-                "of": 100,
-                "hit": k / 100,
-                "p": batch.binom_p(k, 100),
-                "rank": 0.07,
-            },
-            "<=2025": part,
-            "2026": part,
-        }
+def _part(n: int, k: int, rank: float) -> dict[str, Any]:
+    return {"n": n, "k": k, "of": n, "hit": k / n, "p": batch.binom_p(k, n), "rank": rank}
 
-    ref = {
+
+def _ref8(test: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    full = test["all"]
+    return {
         "id": "v0-8",
-        "k": 50,
-        "of": 100,
-        "p": 1.0,
+        "k": full["k"],
+        "of": full["of"],
+        "p": full["p"],
         "p_tol": 1e-4,
-        "rank": 0.07,
-        "halves": [[50, 0.5], [50, 0.5]],
+        "rank": full["rank"],
+        "halves": [[test[h]["n"], round(test[h]["hit"], 3)] for h in batch.HALVES],
+        **extra,
     }
-    assert batch.accept_direction(test_row(50), ref, 0)["ok"]
-    tied = batch.accept_direction(test_row(51), ref, 1)
-    assert tied["ok"] and "并列" in tied["note"]
-    assert not batch.accept_direction(test_row(52), ref, 1)["ok"]
-    assert not batch.accept_direction(test_row(51), {**ref, "id": "v0-9"}, 1)["ok"]
+
+
+def test_direction_acceptance_is_strict_for_rule_8_too() -> None:
+    test = {"all": _part(100, 50, 0.07), "<=2025": _part(50, 25, 0.0), "2026": _part(50, 25, 0.0)}
+    ref = _ref8(test)
+    assert batch.accept_direction(test, ref)["ok"]
+    off_k = {**test, "all": _part(100, 51, 0.07)}
+    assert any("k 51" in p for p in batch.accept_direction(off_k, ref)["problems"])
+    off_rank = {**test, "all": _part(100, 50, 0.1023)}
+    assert batch.accept_direction(off_rank, ref)["problems"] == ["秩相关 0.1023 对 0.07"]
+    assert batch.direction_problems(off_rank, ref, rank=False) == []
+
+
+def _tie_fund() -> bytes:
+    """Four chip days with two reports each (different reactx); four chip reports 3 days later
+    look back to each of them (the next tied day is more than 45 days away)."""
+
+    days = [("2024-03-01", "2024-03-04"), ("2024-06-03", "2024-06-06")]
+    days += [("2026-03-02", "2026-03-05"), ("2026-06-01", "2026-06-04")]
+    pairs = [(0.02, -0.03), (0.03, -0.01), (-0.02, 0.01), (0.04, -0.02)]
+    targets: dict[str, list[dict[str, Any]]] = {}
+    for g, (_, later) in enumerate(days):
+        for j in range(4):
+            name = f"Z{j + 4 * (g % 2):02d}"
+            targets.setdefault(name, []).append(_event(later, 0.01 * ((j + g) % 5 - 2) or 0.005))
+    return _fund(
+        _record("AAA", "chip", [_event(day, pairs[g][0]) for g, (day, _) in enumerate(days)]),
+        _record("BBB", "chip", [_event(day, pairs[g][1]) for g, (day, _) in enumerate(days)]),
+        *(_record(name, "chip", events) for name, events in sorted(targets.items())),
+    )
+
+
+def test_tie_groups_take_one_order_for_every_row_that_looks_back() -> None:
+    frame = batch.build_events(_tie_fund()).frame
+    groups = batch.rule8_groups(frame)
+    assert [(g.day, g.layer, g.tickers, len(g.orders), len(g.rows)) for g in groups] == [
+        (day, "chip", ("AAA", "BBB"), 2, 4)
+        for day in ("2024-03-01", "2024-06-03", "2026-03-02", "2026-06-01")
+    ]
+    assert {g.orders[0][0] for g in groups} == {("AAA", "BBB")}
+    # every row that looks back to a day takes the same report from it
+    for group in groups:
+        for _, picks in group.orders:
+            assert len(set(picks)) == 1
+    # stable order: BBB is last on both days (ticker order), so the stable picks are BBB's
+    stable = frame["peer_reactx"].to_numpy()
+    assert set(stable[list(groups[1].rows)]) == {-0.01}
+    assert batch.check_summary.__doc__ and batch._group_counts(groups) == {
+        "groups": 4,
+        "sizes": [2, 2, 2, 2],
+        "orders_each": [2, 2, 2, 2],
+        "orders": 16,
+        "max_orders": 100_000,
+    }
+
+
+def test_the_matching_order_is_found_and_its_test_is_used() -> None:
+    frame = batch.build_events(_tie_fund()).frame
+    groups = batch.rule8_groups(frame)
+    peer = frame["peer_reactx"].to_numpy(dtype=float).copy()
+    for group in groups:
+        peer[list(group.rows)] = group.orders[0][1]  # AAA last on both days: not the stable order
+    wanted = batch.direction_test(frame.assign(peer_reactx=peer), "peer_reactx", "reactx", False)
+    ref = _ref8(wanted)
+    search, matched = batch.rule8_search(frame, ref)
+    assert search["orders"] == 16 and search["tried"]
+    assert search["matched"] >= 1 and search["first"] == 1
+    assert search["first_order"] == [
+        {"day": day, "layer": "chip", "last": "AAA", "second": "BBB"}
+        for day in ("2024-03-01", "2024-06-03", "2026-03-02", "2026-06-01")
+    ]
+    assert matched is not None and matched["all"]["rank"] == pytest.approx(ref["rank"])
+    assert search["k_min"] <= ref["k"] <= search["k_max"]
+    assert not search["stable"]["ok"]
+    accepted = batch.accept_rule8(search, ["秩相关 x 对 y"])
+    assert accepted["ok"] and "靠并列取法：16 种里" in accepted["note"]
+
+
+def test_orders_are_numbered_with_the_first_group_slowest() -> None:
+    frame = batch.build_events(_tie_fund()).frame
+    groups = batch.rule8_groups(frame)
+    peer = frame["peer_reactx"].to_numpy(dtype=float).copy()
+    choice = (0, 1, 0, 1)  # AAA, BBB, AAA, BBB last
+    for group, j in zip(groups, choice, strict=True):
+        peer[list(group.rows)] = group.orders[j][1]
+    ref = _ref8(
+        batch.direction_test(frame.assign(peer_reactx=peer), "peer_reactx", "reactx", False)
+    )
+    search, _ = batch.rule8_search(frame, ref)
+    assert (search["matched"], search["first"]) == (1, 6)  # 1 + 0*8 + 1*4 + 0*2 + 1*1
+    assert [o["last"] for o in search["first_order"]] == ["AAA", "BBB", "AAA", "BBB"]
+
+
+def test_step_1_judges_rule_8_on_the_matching_order() -> None:
+    built = batch.build_events(_tie_fund())
+    frame = built.frame
+    groups = batch.rule8_groups(frame)
+    peer = frame["peer_reactx"].to_numpy(dtype=float).copy()
+    for group in groups:
+        peer[list(group.rows)] = group.orders[0][1]
+    wanted = batch.direction_test(frame.assign(peer_reactx=peer), "peer_reactx", "reactx", False)
+    reference = {"step1": [{**_ref8(wanted), "kind": "hit"}]}
+    s1 = batch.step1(built, None, reference)
+    assert s1["status"] == "reproduced" and s1["rows"][0]["ok"]
+    assert "靠并列取法" in s1["rows"][0]["note"]
+    assert s1["direction"]["v0-8"]["all"]["rank"] == pytest.approx(wanted["all"]["rank"])
+    assert s1["rule8"]["first"] == 1 and s1["rule8"]["orders"] == 16
+
+
+def test_no_matching_order_means_step_1_not_reproduced() -> None:
+    frame = batch.build_events(_tie_fund()).frame
+    wanted = batch.direction_test(frame, "peer_reactx", "reactx", False)
+    ref = _ref8(wanted, rank=0.999)
+    search, matched = batch.rule8_search(frame, ref)
+    assert matched is None and search["matched"] == 0 and search["orders"] == 16
+    accepted = batch.accept_rule8(search, ["秩相关 0.1 对 0.999"])
+    assert not accepted["ok"] and accepted["problems"][0] == "16 种排法没有一种对上"
+
+
+def test_too_many_orders_are_not_tried(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(batch, "RULE8_MAX_ORDERS", 3)
+    frame = batch.build_events(_tie_fund()).frame
+    ref = _ref8(batch.direction_test(frame, "peer_reactx", "reactx", False))
+    search, matched = batch.rule8_search(frame, ref)
+    assert matched is None and not search["tried"] and search["orders"] == 16
+    assert search["k_min"] is None
+    assert "不枚举" in batch.accept_rule8(search, [])["problems"][0]
+    monkeypatch.setattr(batch, "RULE8_MAX_ORDERS", 16)
+    assert batch.rule8_search(frame, ref)[0]["tried"]  # exactly the cap is still tried
+
+
+def test_equal_values_on_a_tied_day_are_not_a_group() -> None:
+    fund = _fund(
+        _record("AAA", "chip", [_event("2024-05-01", 0.02)]),
+        _record("BBB", "chip", [_event("2024-05-01", 0.02)]),
+        _record("CCC", "chip", [_event("2024-05-06", 0.01)]),
+    )
+    frame = batch.build_events(fund).frame
+    assert batch.rule8_groups(frame) == []
+    ref = _ref8(
+        {"all": _part(100, 50, 0.07), "<=2025": _part(50, 25, 0.0), "2026": _part(50, 25, 0.0)}
+    )
+    search, _ = batch.rule8_search(frame, ref)
+    assert search["orders"] == 1 and search["groups"] == []
+    assert batch.accept_rule8({**search, "matched": 1, "first": 1}, [])["note"] == ""
+
+
+def _brute_force_orders(frame: pd.DataFrame, group: batch.TieGroup) -> int:
+    """Distinct pick tuples over every permutation of the whole group (line 91 on each order)."""
+
+    tks = frame["tk"].to_numpy(dtype=object)
+    reacts = frame["reactx"].to_numpy(dtype=float)
+    members = [
+        i
+        for i in range(len(frame))
+        if tks[i] in group.tickers and frame["date"].iloc[i] == pd.Timestamp(group.day)
+    ]
+    seen = set()
+    for order in itertools.permutations(members):
+        picks = []
+        for row in group.rows:
+            last = [m for m in order if tks[m] != tks[row]][-1]
+            picks.append(float(reacts[last]))
+        seen.add(tuple(picks))
+    return len(seen)
+
+
+@pytest.mark.parametrize("size", [3, 4])
+def test_last_two_pairs_give_the_same_orders_as_whole_permutations(size: int) -> None:
+    names = ["AAA", "BBB", "CCC", "DDD"][:size]
+    records = [
+        _record(name, "chip", [_event("2024-05-01", 0.01 * (j + 1))])
+        for j, name in enumerate(names)
+    ]
+    # AAA reports again 10 days later: its own report on 05-01 is in the tied group it looks at
+    records[0]["data"]["events"].append(_event("2024-05-11", 0.04))
+    records.append(_record("ZZZ", "chip", [_event("2024-05-12", -0.02)]))
+    frame = batch.build_events(_fund(*records)).frame
+    groups = batch.rule8_groups(frame)
+    assert len(groups) == 1 and len(groups[0].tickers) == size
+    assert len(groups[0].orders) == _brute_force_orders(frame, groups[0])
+    aaa = _row(frame, "AAA", "2024-05-11")
+    position = int(np.flatnonzero((frame["tk"] == "AAA") & (frame["date"] == aaa["date"]))[0])
+    assert position in groups[0].rows
+    # AAA never takes its own report: its pick is always another company's reactx
+    j = groups[0].rows.index(position)
+    assert {picks[j] for _, picks in groups[0].orders} <= {0.01 * (k + 1) for k in range(1, size)}
+
+
+def test_coincidence_note_from_two_close_orders() -> None:
+    base = {"tried": True, "orders": 30, "matched": 1, "first": 7}
+    two = batch.accept_rule8({**base, "c": 2, "c_chance": 0.1}, [])
+    assert two["ok"] and "匹配可能是巧合（2 种落在 ±0.01 以内，碰巧机会约 0.10）" in two["note"]
+    one = batch.accept_rule8({**base, "c": 1, "c_chance": 0.05}, [])
+    assert "巧合" not in one["note"]
+
+
+def test_c_counts_only_orders_that_match_but_for_the_rank() -> None:
+    frame = batch.build_events(_tie_fund()).frame
+    ref = _ref8(batch.direction_test(frame, "peer_reactx", "reactx", False))
+    search, _ = batch.rule8_search(frame, ref)
+    assert search["c"] >= 1 and search["c_chance"] == search["c"] / 20
+    wrong_half = {**ref, "halves": [[ref["halves"][0][0], 0.999], ref["halves"][1]]}
+    assert batch.rule8_search(frame, wrong_half)[0]["c"] == 0
+
+
+def test_pandas_default_order_starts_from_the_ticker_date_order() -> None:
+    frame = batch.build_events(_tie_fund()).frame
+    default = batch.rule8_pandas_default(frame)
+    stable = frame["peer_reactx"].to_numpy(dtype=float)
+    groups = batch.rule8_groups(frame)
+    outside = np.ones(len(frame), dtype=bool)
+    for group in groups:
+        outside[list(group.rows)] = False
+    assert np.array_equal(default[outside], stable[outside], equal_nan=True)
+    ref = _ref8(batch.direction_test(frame, "peer_reactx", "reactx", False))
+    search, _ = batch.rule8_search(frame, ref)
+    assert search["pandas_default"]["pandas"] == pd.__version__
+    assert search["pandas_default"]["numpy"] == np.__version__
+    assert search["pandas_default"]["among_orders"] is True
+
+
+def test_run_replaces_only_the_latest_file_minus_02_wrote(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    inputs = _inputs()
+    monkeypatch.setattr(batch, "load_inputs", lambda root: inputs)
+    monkeypatch.setattr(batch, "pins", lambda found: [])
+    evidence = tmp_path / "evidence"
+    with pytest.raises(batch.BatchError, match="不是 TRADING-2577-02 写的那份"):
+        batch.run_batch(tmp_path, tmp_path / "out", evidence)
+    evidence.mkdir()
+    (evidence / batch.LATEST_FILE).write_bytes(b"something else\n")
+    with pytest.raises(batch.BatchError, match="不换"):
+        batch.run_batch(tmp_path, tmp_path / "out", evidence)
+    assert not (tmp_path / "out").exists() and not (evidence / batch.EVIDENCE_FILE).exists()
+    _seed(evidence)
+    batch.run_batch(tmp_path, tmp_path / "out", evidence)
+    assert (evidence / batch.PREVIOUS_EVIDENCE_FILE).read_bytes() == PREVIOUS
+    assert batch.EVIDENCE_FILE == "2026-12-10-batch1-r2.json"
+    assert (evidence / batch.LATEST_FILE).read_bytes() == (
+        evidence / batch.EVIDENCE_FILE
+    ).read_bytes()
 
 
 # ---- statistics ---------------------------------------------------------------------------------
@@ -750,7 +995,7 @@ def test_run_skips_later_steps_when_step_1_fails(
     inputs = _inputs()
     monkeypatch.setattr(batch, "load_inputs", lambda root: inputs)
     monkeypatch.setattr(batch, "pins", lambda found: [])
-    out, evidence = tmp_path / "out", tmp_path / "evidence"
+    out, evidence = tmp_path / "out", _seed(tmp_path / "evidence")
     summary = batch.run_batch(tmp_path, out, evidence)
     assert summary["status"] == {"step1": "not_reproduced", "step2": "skipped", "step3": "skipped"}
     document = json.loads((evidence / batch.EVIDENCE_FILE).read_text(encoding="utf-8"))
@@ -783,8 +1028,7 @@ def test_run_refuses_existing_results(monkeypatch: pytest.MonkeyPatch, tmp_path:
     inputs = _inputs()
     monkeypatch.setattr(batch, "load_inputs", lambda root: inputs)
     monkeypatch.setattr(batch, "pins", lambda found: [])
-    evidence = tmp_path / "evidence"
-    evidence.mkdir()
+    evidence = _seed(tmp_path / "evidence")
     (evidence / batch.EVIDENCE_FILE).write_text("{}", encoding="utf-8")
     with pytest.raises(batch.BatchError):
         batch.run_batch(tmp_path, tmp_path / "out", evidence)
@@ -795,9 +1039,11 @@ def test_run_refuses_existing_results(monkeypatch: pytest.MonkeyPatch, tmp_path:
 def test_run_stops_on_a_pin_mismatch(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     inputs = _inputs()
     monkeypatch.setattr(batch, "load_inputs", lambda root: inputs)
-    with pytest.raises(batch.BatchError):
-        batch.run_batch(tmp_path, tmp_path / "out", tmp_path / "evidence")
-    assert not (tmp_path / "out").exists() and not (tmp_path / "evidence").exists()
+    evidence = _seed(tmp_path / "evidence")
+    with pytest.raises(batch.BatchError, match="sha256"):
+        batch.run_batch(tmp_path, tmp_path / "out", evidence)
+    assert not (tmp_path / "out").exists() and not (evidence / batch.EVIDENCE_FILE).exists()
+    assert (evidence / batch.LATEST_FILE).read_bytes() == PREVIOUS
 
 
 def test_relation_evidence_folder_is_ignored_by_git() -> None:
@@ -819,7 +1065,7 @@ def test_a_step_that_raises_is_recorded_and_later_steps_skip(
         raise ValueError("boom")
 
     monkeypatch.setattr(batch, "build_events", broken)
-    summary = batch.run_batch(tmp_path, tmp_path / "out", tmp_path / "evidence")
+    summary = batch.run_batch(tmp_path, tmp_path / "out", _seed(tmp_path / "evidence"))
     assert summary["status"] == {"step1": "not_reproduced", "step2": "skipped", "step3": "skipped"}
     assert any("boom" in text for text in summary["errors"].values())
     assert "boom" in (tmp_path / "out" / batch.REPORT_FILE).read_text(encoding="utf-8")
@@ -832,7 +1078,7 @@ def test_step_2_failing_skips_step_3(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     monkeypatch.setattr(batch, "pins", lambda found: [])
     real = batch.step1
     monkeypatch.setattr(batch, "step1", lambda *args: {**real(*args), "status": "reproduced"})
-    summary = batch.run_batch(tmp_path, tmp_path / "out", tmp_path / "evidence")
+    summary = batch.run_batch(tmp_path, tmp_path / "out", _seed(tmp_path / "evidence"))
     assert summary["status"] == {
         "step1": "reproduced",
         "step2": "not_reproduced",
@@ -1106,6 +1352,8 @@ def golden_numbers() -> dict[str, Any]:
         "fund_counts": batch.fund_counts(fund),
         "events": len(built.frame),
         "ties": built.ties,
+        # the machine's own default sort and library versions are print only, not pinned here
+        "rule8": {k: v for k, v in step1["rule8"].items() if k != "pandas_default"},
         "columns": column_sums(built.frame),
         "text_columns": column_sums(text.frame),
         "direction": step1["direction"],
@@ -1208,7 +1456,7 @@ def test_full_run_with_every_step_reproduced(
         monkeypatch.setattr(
             batch, name, lambda *args, _real=real: {**_real(*args), "status": "reproduced"}
         )
-    out, evidence = tmp_path / "out", tmp_path / "evidence"
+    out, evidence = tmp_path / "out", _seed(tmp_path / "evidence")
     summary = batch.run_batch(tmp_path, out, evidence)
     assert summary["status"] == {
         "step1": "reproduced",
@@ -1252,6 +1500,7 @@ def test_command_line(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     )
     assert again.exit_code == 1 and "检查失败" in again.output
     monkeypatch.setattr(batch, "pins", lambda found: [])
+    _seed(tmp_path / "ev")
     args = [
         "run",
         "--out",

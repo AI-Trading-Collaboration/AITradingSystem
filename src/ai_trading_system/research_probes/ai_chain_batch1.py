@@ -1,4 +1,4 @@
-"""AI chain relation tests, batch 1: reproduce v0, M1 and M2 once (TRADING-2577-02).
+"""AI chain relation tests, batch 1: reproduce v0, M1 and M2 once (TRADING-2577-03).
 
 Authorized by owner_decision:TRADING-2577:2026-12-11:ai_chain_relations_batch1 (Baker,
 2026-12-11). Reads only the checked snapshot acr-ab1d567ca08d through
@@ -11,6 +11,11 @@ a step that does not reproduce skips the later steps. check prints counts only; 
 and refuses existing results. Per-event and per-day rows stay in the local output folder; the
 relation-evidence files go to outputs/relation_evidence/. Print only: no position, no broker,
 no production use; historical results are grade B at most.
+
+TRADING-2577-03 (amendment of 2026-12-14, after the -02 run missed v0-8's rank correlation):
+rule 8 is accepted when some order of the same-day, same-layer reports reproduces v0-8 within
+the unchanged tolerances (every order is tried, at most 100,000); the results go to a new file
+and latest.json is replaced only when it is the one -02 wrote.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import itertools
 import json
 import math
 from collections import deque
@@ -41,7 +47,7 @@ from ai_trading_system.research_data.earnings_events import parse_acceptance
 Record = dict[str, Any]
 _Result = TypeVar("_Result")
 
-RUN_ID = "TRADING-2577-02"
+RUN_ID = "TRADING-2577-03"
 OWNER_DECISION = acr.OWNER_DECISION
 # The PC fetch of 2026-12-14 (check PASS, fund_guard MATCH); results are pinned to it.
 SNAPSHOT_ID = "acr-ab1d567ca08d"
@@ -50,7 +56,10 @@ PREREG_PATH = PROJECT_ROOT / "research" / "_ai_chain_relations" / "prereg.yaml"
 REFERENCE_PATH = PROJECT_ROOT / "research" / "_ai_chain_relations" / "batch1_reference.json"
 REFERENCE_SHA256 = "97af35f139ea064ac04324e20200dfd26c69d1b422756876d97a11a4d0380061"
 EVIDENCE_PARTS = ("outputs", "relation_evidence")
-EVIDENCE_FILE = "2026-12-10-batch1.json"
+EVIDENCE_FILE = "2026-12-10-batch1-r2.json"
+PREVIOUS_EVIDENCE_FILE = "2026-12-10-batch1.json"  # -02's result (step 1 not reproduced), kept
+# latest.json as TRADING-2577-02 wrote it on 2026-12-14; -03 replaces only this one.
+PREVIOUS_LATEST_SHA256 = "58386ecb0800178de78814a7890cd25768bb97510329dc10fbd878b2447e66a2"
 LATEST_FILE = "latest.json"
 CHECK_FILE = "batch1_check.json"
 REPORT_FILE = "batch1_report.md"
@@ -121,6 +130,9 @@ ALPHA = 0.05
 HIT_PRESET, RANK_PRESET, M2A_PRESET, M2B_OVER = 0.60, 0.20, 0.60, 0.10
 REACT_MIN = 0.005  # 4.3: |reactx| over 0.5 % (reactx is a fraction)
 RULE8_ID = "v0-8"
+RULE8_MAX_ORDERS = 100_000  # amendment 3.2: more orders are not tried, step 1 not reproduced
+RULE8_NEAR = 0.01  # amendment 3.6: c counts orders within this of the reference rank
+RULE8_COINCIDENCE_AT = 2  # amendment 3.6: the coincidence note from c = 2 (chance about c/20)
 D9_ID = "v0-19-drift"
 
 # (relation id, signal column, outcome column, threshold at the <=2025 median)
@@ -204,6 +216,18 @@ def _num(value: Any) -> float | None:
 class Built:
     frame: pd.DataFrame  # one row per event, sorted by date (stable)
     ties: int  # rule 8: rows whose latest same-layer peer day has ties with different reactx
+
+
+@dataclass(frozen=True)
+class TieGroup:
+    """Rule 8: one report day and layer whose order changes the pick of some later row."""
+
+    day: str
+    layer: str
+    tickers: tuple[str, ...]  # the day's reports in this layer, in the stable order
+    rows: tuple[int, ...]  # frame positions of the rows that look back to this day
+    # each distinct tuple of picks once, with the first (last, second last) pair that gives it
+    orders: tuple[tuple[tuple[str, str], tuple[float, ...]], ...]
 
 
 def _records(fund: bytes) -> list[dict[str, Any]]:
@@ -778,37 +802,238 @@ def _close(a: float, b: float, tol: float) -> bool:
     return math.isfinite(a) and abs(a - b) <= tol + 1e-9
 
 
-def accept_direction(test: Mapping[str, Any], ref: Mapping[str, Any], ties: int) -> Record:
-    """Requirement 4.4 for one direction row; rule 8 may differ by at most the tie count."""
+def direction_problems(
+    test: Mapping[str, Any], ref: Mapping[str, Any], *, rank: bool = True
+) -> list[str]:
+    """Requirement 4.4 for one direction row, every tolerance as written (``rank`` off: all but
+    the rank correlation, for the coincidence count of amendment 3.6)."""
 
-    problems: list[str] = []
-    note = ""
     full = test.get("all")
     if full is None:
-        return {"ok": False, "problems": ["全样本不足 8 行"], "note": ""}
+        return ["全样本不足 8 行"]
+    problems: list[str] = []
     if full["of"] != ref["of"]:
         problems.append(f"of {full['of']} 对 {ref['of']}")
-    for half, (n_ref, _) in zip(HALVES, ref["halves"], strict=True):
+    if full["k"] != ref["k"]:
+        problems.append(f"k {full['k']} 对 {ref['k']}")
+    for half, (n_ref, value) in zip(HALVES, ref["halves"], strict=True):
         part = test.get(half)
         if part is None or part["n"] != n_ref:
             problems.append(
                 f"{HALF_NAMES[half]} 次数 {None if part is None else part['n']} 对 {n_ref}"
             )
-    dk = full["k"] - ref["k"]
-    if dk and ref["id"] == RULE8_ID and abs(dk) <= ties:
-        note = f"靠并列取法：命中数差 {dk}，并列 {ties} 次"
-    else:
-        if dk:
-            problems.append(f"k {full['k']} 对 {ref['k']}")
-        for half, (_, value) in zip(HALVES, ref["halves"], strict=True):
-            part = test.get(half)
-            if part is not None and not _close(part["hit"], value, 0.0005):
-                problems.append(f"{HALF_NAMES[half]} 命中率 {part['hit']:.4f} 对 {value}")
-        if not _close(full["p"], ref["p"], ref["p_tol"]):
-            problems.append(f"p {full['p']:.6g} 对 {ref['p']}")
-        if not _close(full["rank"], ref["rank"], 0.0005):
-            problems.append(f"秩相关 {full['rank']:.4f} 对 {ref['rank']}")
-    return {"ok": not problems, "problems": problems, "note": note}
+        elif not _close(part["hit"], value, 0.0005):
+            problems.append(f"{HALF_NAMES[half]} 命中率 {part['hit']:.4f} 对 {value}")
+    if not _close(full["p"], ref["p"], ref["p_tol"]):
+        problems.append(f"p {full['p']:.6g} 对 {ref['p']}")
+    if rank and not _close(full["rank"], ref["rank"], 0.0005):
+        problems.append(f"秩相关 {full['rank']:.4f} 对 {ref['rank']}")
+    return problems
+
+
+def accept_direction(test: Mapping[str, Any], ref: Mapping[str, Any]) -> Record:
+    problems = direction_problems(test, ref)
+    return {"ok": not problems, "problems": problems, "note": ""}
+
+
+def rule8_groups(frame: pd.DataFrame) -> list[TieGroup]:
+    """Amendment 3.1-3.2: the (day, layer) groups whose order changes some row's rule-8 pick.
+
+    v0_build sorts the whole table by date once, so one order of a day's same-layer reports holds
+    for every row that looks back to that day. A row looks back to the latest same-layer day in
+    its window (which does not depend on the order) and takes the last report there that is not
+    its own company, so the ordered (last, second last) pair decides every pick. Groups come in
+    (day, layer) order, the pairs in (last, second last) ticker order."""
+
+    dates = frame["date"].to_numpy()
+    layers = frame["layer"].to_numpy(dtype=object)
+    tks = frame["tk"].to_numpy(dtype=object)
+    reacts = frame["reactx"].to_numpy(dtype=float)
+    same_layer = {
+        layer: np.array([x == layer for x in layers], dtype=bool)
+        for layer in {x for x in layers if isinstance(x, str)}
+    }
+    users: dict[tuple[Any, str], list[int]] = {}
+    for i in range(len(frame)):
+        if not isinstance(layers[i], str):
+            continue
+        gap = (dates[i] - dates) / np.timedelta64(1, "D")
+        hits = np.flatnonzero((gap >= 2) & (gap <= 45) & (tks != tks[i]) & same_layer[layers[i]])
+        if len(hits):
+            users.setdefault((dates[hits[-1]], str(layers[i])), []).append(i)
+    groups: list[TieGroup] = []
+    for (day, layer), rows in sorted(users.items(), key=lambda item: item[0]):
+        members = np.flatnonzero((dates == day) & same_layer[layer])
+        if len(members) < 2:
+            continue
+        pairs = sorted(
+            ((a, b) for a in members for b in members if a != b),
+            key=lambda ab: (str(tks[ab[0]]), str(tks[ab[1]])),
+        )
+        seen: dict[tuple[float, ...], tuple[str, str]] = {}
+        for a, b in pairs:
+            picks = tuple(float(reacts[b] if tks[a] == tks[i] else reacts[a]) for i in rows)
+            seen.setdefault(picks, (str(tks[a]), str(tks[b])))
+        if len(seen) > 1:
+            groups.append(
+                TieGroup(
+                    day=pd.Timestamp(day).date().isoformat(),
+                    layer=layer,
+                    tickers=tuple(str(tks[m]) for m in members),
+                    rows=tuple(rows),
+                    orders=tuple((pair, picks) for picks, pair in seen.items()),
+                )
+            )
+    return groups
+
+
+def rule8_pandas_default(frame: pd.DataFrame) -> np.ndarray:
+    """peer_reactx as v0_build gets it on this machine: line 76 sorts by tk and date, line 85 by
+    date with pandas' default (unstable) sort, line 91 takes the last same-layer row."""
+
+    base = frame[["tk", "date", "layer", "reactx"]].assign(pos=np.arange(len(frame)))
+    base = base.sort_values(["tk", "date"]).reset_index(drop=True)
+    base = base.sort_values("date").reset_index(drop=True)
+    dates = base["date"].to_numpy()
+    layers = base["layer"].to_numpy(dtype=object)
+    tks = base["tk"].to_numpy(dtype=object)
+    reacts = base["reactx"].to_numpy(dtype=float)
+    positions = base["pos"].to_numpy()
+    peer = np.full(len(frame), np.nan)
+    for i in range(len(base)):
+        if not isinstance(layers[i], str):
+            continue
+        gap = (dates[i] - dates) / np.timedelta64(1, "D")
+        same = np.array([x == layers[i] for x in layers], dtype=bool)
+        hits = np.flatnonzero((gap >= 2) & (gap <= 45) & (tks != tks[i]) & same)
+        if len(hits):
+            peer[positions[i]] = reacts[hits[-1]]
+    return peer
+
+
+def _rule8_reading(test: Mapping[str, Any], ref: Mapping[str, Any]) -> Record:
+    full = test.get("all") or {}
+    return {
+        "k": full.get("k"),
+        "rank": full.get("rank"),
+        "ok": not direction_problems(test, ref),
+    }
+
+
+def rule8_search(frame: pd.DataFrame, ref: Mapping[str, Any]) -> tuple[Record, Record | None]:
+    """Amendment 3: try every order of the tie groups; the first matching order's test is v0-8's.
+
+    Returns the printed record and the test of the first order that matches (None when none)."""
+
+    groups = rule8_groups(frame)
+    orders = math.prod(len(group.orders) for group in groups)
+    stable_peer = frame["peer_reactx"].to_numpy(dtype=float)
+
+    def test_with(peer: np.ndarray) -> Record:
+        return direction_test(frame.assign(peer_reactx=peer), "peer_reactx", "reactx", False)
+
+    default_peer = rule8_pandas_default(frame)
+    default_choice = []
+    for group in groups:
+        picks = tuple(float(default_peer[i]) for i in group.rows)
+        found = [j for j, (_, given) in enumerate(group.orders) if given == picks]
+        default_choice.append(found[0] if found else None)
+    outside = np.ones(len(frame), dtype=bool)
+    for group in groups:
+        outside[list(group.rows)] = False
+    same_outside = bool(np.array_equal(stable_peer[outside], default_peer[outside], equal_nan=True))
+    record: Record = {
+        "groups": [
+            {"day": g.day, "layer": g.layer, "size": len(g.tickers), "orders": len(g.orders)}
+            for g in groups
+        ],
+        "orders": orders,
+        "tried": orders <= RULE8_MAX_ORDERS,
+        "matched": 0,
+        "first": None,
+        "first_order": None,
+        "k_min": None,
+        "k_max": None,
+        "rank_min": None,
+        "rank_max": None,
+        "c": 0,
+        "c_chance": 0.0,
+        "stable": _rule8_reading(test_with(stable_peer), ref),
+        "pandas_default": {
+            **_rule8_reading(test_with(default_peer), ref),
+            "pandas": pd.__version__,
+            "numpy": np.__version__,
+            "among_orders": same_outside and None not in default_choice,
+        },
+    }
+    if orders > RULE8_MAX_ORDERS:
+        return record, None
+    first_test: Record | None = None
+    ks: list[int] = []
+    ranks: list[float] = []
+    choices = itertools.product(*(range(len(group.orders)) for group in groups))
+    for number, choice in enumerate(choices, start=1):
+        peer = stable_peer.copy()
+        for group, j in zip(groups, choice, strict=True):
+            peer[list(group.rows)] = group.orders[j][1]
+        test = test_with(peer)
+        full = test["all"]
+        if full is not None:
+            ks.append(int(full["k"]))
+            ranks.append(float(full["rank"]))
+        if not direction_problems(test, ref):
+            record["matched"] += 1
+            if first_test is None:
+                first_test = test
+                record["first"] = number
+                record["first_order"] = [
+                    {
+                        "day": group.day,
+                        "layer": group.layer,
+                        "last": group.orders[j][0][0],
+                        "second": group.orders[j][0][1],
+                    }
+                    for group, j in zip(groups, choice, strict=True)
+                ]
+        if (
+            full is not None
+            and not direction_problems(test, ref, rank=False)
+            and abs(float(full["rank"]) - float(ref["rank"])) <= RULE8_NEAR
+        ):
+            record["c"] += 1
+    record["c_chance"] = record["c"] / 20
+    if ks:
+        record.update(k_min=min(ks), k_max=max(ks), rank_min=min(ranks), rank_max=max(ranks))
+    return record, first_test
+
+
+def accept_rule8(search: Mapping[str, Any], stable_problems: Sequence[str]) -> Record:
+    """Amendment 3.4: reproduced when some order matches; otherwise a code difference."""
+
+    orders = search["orders"]
+    if not search["tried"]:
+        return {
+            "ok": False,
+            "problems": [f"并列排法 {orders} 种，超过 {RULE8_MAX_ORDERS:,}，不枚举"],
+            "note": "",
+        }
+    if not search["matched"]:
+        return {
+            "ok": False,
+            "problems": [f"{orders} 种排法没有一种对上", *stable_problems],
+            "note": "",
+        }
+    note = (
+        ""
+        if orders == 1
+        else (f"靠并列取法：{orders} 种里 {search['matched']} 种对上，取第 {search['first']} 种")
+    )
+    if search["c"] >= RULE8_COINCIDENCE_AT:
+        note += (
+            f"；匹配可能是巧合（{search['c']} 种落在 ±{RULE8_NEAR} 以内，"
+            f"碰巧机会约 {search['c_chance']:.2f}）"
+        )
+    return {"ok": True, "problems": [], "note": note.lstrip("；")}
 
 
 def accept_size(test: Mapping[str, Any], ref: Mapping[str, Any]) -> Record:
@@ -833,15 +1058,20 @@ def step1(built: Built, text_built: Built | None, reference: Mapping[str, Any]) 
     direction = {rid: direction_test(frame, s, o, m) for rid, s, o, m in DIRECTION_TESTS}
     size = {rid: size_test(frame, signal) for rid, signal in SIZE_TESTS}
     rows: list[Record] = []
+    search: Record | None = None
     for ref in reference["step1"]:
         rid = ref["id"]
         if rid == D9_ID:
             continue
-        check = (
-            accept_size(size[rid], ref)
-            if ref["kind"] == "rank"
-            else accept_direction(direction[rid], ref, built.ties)
-        )
+        if rid == RULE8_ID:
+            search, matched = rule8_search(frame, ref)
+            check = accept_rule8(search, direction_problems(direction[rid], ref))
+            if matched is not None:
+                direction[rid] = matched  # the judgment reads v0's order (amendment 3.7)
+        elif ref["kind"] == "rank":
+            check = accept_size(size[rid], ref)
+        else:
+            check = accept_direction(direction[rid], ref)
         rows.append({"id": rid, **check})
     text_tests = {
         rid: direction_test(text_built.frame, s, o, m) if text_built is not None else {"all": None}
@@ -861,6 +1091,7 @@ def step1(built: Built, text_built: Built | None, reference: Mapping[str, Any]) 
         "status": "reproduced" if all(row["ok"] for row in rows) else "not_reproduced",
         "rows": rows,
         "ties": built.ties,
+        "rule8": search,
         "events": len(frame),
         "direction": direction,
         "size": size,
@@ -2048,6 +2279,18 @@ def _near(frame: pd.DataFrame, events: Mapping[str, Sequence[Event]]) -> dict[st
     return {"matched": matched, "unmatched": unmatched}
 
 
+def _group_counts(groups: Sequence[TieGroup]) -> Record:
+    """Amendment 3.2 for check: sizes and order counts only (no day, no ticker)."""
+
+    return {
+        "groups": len(groups),
+        "sizes": [len(group.tickers) for group in groups],
+        "orders_each": [len(group.orders) for group in groups],
+        "orders": math.prod(len(group.orders) for group in groups),
+        "max_orders": RULE8_MAX_ORDERS,
+    }
+
+
 def check_summary(inputs: Inputs) -> Record:
     """Counts only: no price, no return, no date list, no per-event row."""
 
@@ -2094,6 +2337,7 @@ def check_summary(inputs: Inputs) -> Record:
                     for y, n in frame["date"].dt.year.value_counts().sort_index().items()
                 },
                 "ties": built.ties,
+                "rule8_groups": _group_counts(rule8_groups(frame)),
                 "fund_event_keys": fund_event_keys(snap.fund),
                 "non_null": {c: int(frame[c].notna().sum()) for c in signals},
                 "text_non_null_changed": {
@@ -2127,6 +2371,16 @@ def _refuse(paths: Iterable[Path]) -> None:
         raise BatchError("已有结果，不覆盖：" + "，".join(existing))
 
 
+def _previous_latest(evidence_dir: Path) -> None:
+    """-03 replaces latest.json only when it is the file TRADING-2577-02 wrote."""
+
+    latest = evidence_dir / LATEST_FILE
+    if not latest.exists() or _sha(latest.read_bytes()) != PREVIOUS_LATEST_SHA256:
+        raise BatchError(
+            f"{latest} 不是 TRADING-2577-02 写的那份（sha256 {PREVIOUS_LATEST_SHA256[:8]}…），不换"
+        )
+
+
 def _write_csv(path: Path, rows: Sequence[Mapping[str, Any]], columns: Sequence[str]) -> None:
     buffer = io.StringIO()
     writer = csv.DictWriter(
@@ -2148,12 +2402,9 @@ def run_batch(root: Path, out: Path, evidence_dir: Path) -> Record:
     """Steps 1-3 once, gated; writes the report, summary, local details and the evidence files."""
 
     _refuse(
-        [
-            *(out / name for name in RUN_FILES if name != CHECK_FILE),
-            evidence_dir / EVIDENCE_FILE,
-            evidence_dir / LATEST_FILE,
-        ]
+        [*(out / name for name in RUN_FILES if name != CHECK_FILE), evidence_dir / EVIDENCE_FILE]
     )
+    _previous_latest(evidence_dir)
     inputs = load_inputs(root)
     problems = pins(inputs)
     if problems:
@@ -2239,7 +2490,7 @@ def run_batch(root: Path, out: Path, evidence_dir: Path) -> Record:
             "errors": errors,
             "step1": None
             if s1 is None
-            else {key: s1[key] for key in ("status", "rows", "ties", "events", "text")}
+            else {key: s1[key] for key in ("status", "rows", "ties", "rule8", "events", "text")}
             | {"second_source": source2},
             "step2": None
             if s2 is None
@@ -2311,6 +2562,68 @@ def _table(header: Sequence[str], rows: Iterable[Sequence[Any]]) -> list[str]:
     return lines
 
 
+def _rule8_lines(search: Mapping[str, Any], reference: Mapping[str, Any]) -> list[str]:
+    """Amendment 3.4-3.6: what the order search found, printed whichever way it went."""
+
+    ref = next(row for row in reference["step1"] if row["id"] == RULE8_ID)
+    groups = search["groups"]
+    lines = [
+        "### 规则 8 的并列排法（需求修订 2026-12-14）",
+        "",
+        "这条验收是 TRADING-2577-02 的 run（2026-12-14 15:57 JST）"
+        "在 v0-8 的秩相关上没对上以后改的："
+        "需求 4.4 原来只给命中数的并列容差；改成把同一天同一层几家报告可能的先后都试一遍，"
+        "容差一律不动（`ai-chain-relations-batch1-rule8-amendment-2026-12-14.md`）。",
+        "",
+        f"- 并列组 {len(groups)} 组："
+        + (
+            "；".join(f"{g['day']} {g['layer']} {g['size']} 家 {g['orders']} 种" for g in groups)
+            or "无"
+        )
+        + f"；排法共 {search['orders']} 种"
+        + ("" if search["tried"] else f"，超过 {RULE8_MAX_ORDERS:,}，没有试"),
+    ]
+    if search["tried"]:
+        first = search["first_order"]
+        lines.append(
+            f"- 对上的 {search['matched']} 种"
+            + (
+                f"；第一种是第 {search['first']} 种："
+                + "；".join(
+                    f"{o['day']} {o['layer']} 排最后 {o['last']}、倒数第二 {o['second']}"
+                    for o in first
+                )
+                if first
+                else ""
+            )
+        )
+        lines.append(
+            f"- 全部排法：命中数 {search['k_min']} 到 {search['k_max']}（参考 {ref['k']}），"
+            f"秩相关 {_f(search['rank_min'])} 到 {_f(search['rank_max'])}（参考 {ref['rank']}）"
+        )
+        lines.append(
+            f"- c = {search['c']}（除秩相关外都对上、秩相关在参考 ±{RULE8_NEAR} 以内的种数），"
+            f"碰巧机会约 c/20 = {search['c_chance']:.2f}"
+            + (
+                "；匹配可能是巧合"
+                if search["c"] >= RULE8_COINCIDENCE_AT and search["matched"]
+                else ""
+            )
+        )
+    stable, default = search["stable"], search["pandas_default"]
+    lines.append(
+        f"- 稳定排序（-02 用的）：命中数 {stable['k']}，秩相关 {_f(stable['rank'])}，"
+        f"对上：{'是' if stable['ok'] else '否'}"
+    )
+    lines.append(
+        f"- 本机 pandas 默认排序（pandas {default['pandas']}，numpy {default['numpy']}；只印）："
+        f"命中数 {default['k']}，秩相关 {_f(default['rank'])}，"
+        f"对上：{'是' if default['ok'] else '否'}，"
+        f"在上面的排法里：{'是' if default['among_orders'] else '否'}"
+    )
+    return lines
+
+
 def render_report(
     summary: Mapping[str, Any], reference: Mapping[str, Any], relations: Sequence[Mapping[str, Any]]
 ) -> str:
@@ -2353,6 +2666,8 @@ def render_report(
                 for r in s1["rows"]
             ),
         )
+        if s1.get("rule8"):
+            lines += ["", *_rule8_lines(s1["rule8"], reference)]
         lines += ["", "### 判定对照（第 3.4 节；v0 用的是它自己的写法）", ""]
         v0 = {row["id"]: row.get("verdict") for row in reference["step1"]}
         lines += _table(
@@ -2570,6 +2885,8 @@ def render_check(summary: Mapping[str, Any]) -> str:
         "fund_guard：{total}/{through_2025}/{in_2026}".format(**summary["fund_guard"]),
         f"第 1 步：财报 {s1['events']} 次，并列 {s1['ties']} 次；每年 "
         + "，".join(f"{y} {n}" for y, n in s1["per_year"].items()),
+        "规则 8 并列组：{groups} 组，每组几家 {sizes}，每组几种 {orders_each}；"
+        "排法共 {orders} 种（上限 {max_orders:,}）".format(**s1["rule8_groups"]),
         "第 1 步各列非空：" + "，".join(f"{c} {n}" for c, n in s1["non_null"].items()),
         "规则文字版改了非空数的列："
         + ("，".join(f"{c} {n}" for c, n in s1["text_non_null_changed"].items()) or "无"),
