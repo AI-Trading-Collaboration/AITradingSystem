@@ -252,10 +252,10 @@ lines:
             date: "2026-12-25"
             note: 前瞻账本每周五照记；闸门线（提示）和日报仓位成绩单读 gated 键一个包；Gemini 循环外的探查和三句「记一句就停」随章程记账；回撤最多比 QQQ 同期深 5 点，三段各自比；不开新的回测题，不重算已有的表
             cards: [TRADING-2565_RESEARCH_TRIAL_LEDGER_MULTIPLE_TESTING]
-          - text: 期中加（Baker 自己开的，不是 QQQ 课题）：AI 产业链关系检验第一批，重现朝凪 v0 的 30 条规则、M1 四部分和 M2 链路 1
-            state: now
-            date: "2026-12-18"
-            note: Baker 12-11 交来需求说明，17:01 JST 选「开,登记进公开仓库」；-00 登记，-01 数据入口和登记册（C 区，approve.ps1 一次），电脑上采集和检查各一次，-02 分析模块，check、run 各一次；一次 run 里按顺序算，前一步对不上就不算后一步；都是看过的历史，结论最高 B 级
+          - text: 期中加（Baker 自己开的，不是 QQQ 课题）：AI 产业链关系检验第一批，重现朝凪 v0 的 30 条规则、M1 四部分和 M2 链路 1，三步都重现了
+            state: done
+            date: "2026-12-14"
+            note: Baker 12-11 交来需求说明，17:01 JST 选「开,登记进公开仓库」；-00 登记，-01 数据入口和登记册（C 区，approve.ps1 一次），电脑上采集和检查各一次，-02 分析模块，check、run 各一次，第 1 步差在规则 8 的秩相关；Baker 12-14 选「查并列再跑2、3步」，-03 试遍同日并列的排法，check、run 再各一次，三步都重现，判定和 v0 的 43 条相同；-04 记录在 research/_ai_chain_relations/batch1-results.md；都是看过的历史，结论最高 B 级
             cards: [TRADING-2577_AI_CHAIN_RELATIONS]
           - text: 第 8 期续期卡
             state: todo
