@@ -55,6 +55,8 @@ outputs/runs/*
 !outputs/runs/.gitkeep
 outputs/shadow_iterations/*
 !outputs/shadow_iterations/.gitkeep
+# AI chain relation-evidence files (TRADING-2577-02): stay on the computer; a records batch puts the summary into research/
+outputs/relation_evidence/
 /reports/
 run/clean_clone_release_acceptance/
 run/ccra/

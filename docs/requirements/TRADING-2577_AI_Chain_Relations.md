@@ -1,6 +1,6 @@
 # TRADING-2577 AI 产业链关系检验第一批：重现 v0 和两项先行测量（需求）
 
-- 状态：IN_PROGRESS。TRADING-2577-00 登记了决定号、本需求和任务卡；TRADING-2577-01（C 区）加数据入口、窗口条目和登记册（第 3、4 节），不变量 79–81；-02（B 区）分析模块（第 5 节），等电脑上 `fetch` 和 `check` 各跑一次、快照号和 FMP 每只的第一天回来以后再写。
+- 状态：IN_PROGRESS。TRADING-2577-00 登记了决定号、本需求和任务卡；TRADING-2577-01（C 区）加数据入口、窗口条目和登记册（第 3、4 节），不变量 79–81；-01 发布在 main 770e56f5（2026-12-14），电脑上 `fetch`、`check` 当天各跑一次：快照 `acr-ab1d567ca08d`，`check` PASS，`fund_guard` 对上 278/177/101；-02（B 区）分析模块（第 5 节）。
 - 性质：研究，只印。重现别人已经算过的数，不产出新的证据，不改任何仓位。production_effect=none；broker_action=none。
 
 ## 1. Owner decision
@@ -40,7 +40,11 @@
 
 ## 5. 分析（-02，B 区）
 
-`src/ai_trading_system/research_probes/ai_chain_batch1.py`（`check` 和 `run`），钉住 -01 采集出来的快照号；上市日表等 `check` 印出 FMP 的第一天再定。
+`src/ai_trading_system/research_probes/ai_chain_batch1.py`（`check` 和 `run`），钉住快照 `acr-ab1d567ca08d`、`fund.json` 的 sha256 和 12-14 `check` 印的 FMP 第一天（不一样就不跑）。
+
+- 上市日表（模仿 Yahoo 从现主体上市那天才有日线，第 2、3 步用）：SNDK 2025-02-24、CEG 2022-02-02（去掉 FMP 的 when-issued 那几天）；NBIS、ARM、CRWV、IREN 在 FMP 上本来就从上市日起，截不截一样；DELL 不截（参考定时的 791 次财报要 DELL 2017–18 年的日线，说明 Yahoo 也带着 2016-08-17 起的历史；需求凭记忆写的 2018-12-28 不用，`check` 两种都数）；VST、COHR 不截。VRT 第 2 步截到 2020-02-10，第 3 步主读数不截（截的只印）。
+- 参考数在 `research/_ai_chain_relations/batch1_reference.json`：朝凪 `evidence-v0.json` 的 43 行统计量（只有统计量，没有数据行）和第 2、3 步的参考读数，sha256 钉在模块里。v0 的 p 印到小数点后 5 位或 3 位有效数字，p 的容差取「相对 1e-4」和「最后一位的一半」里大的那个。
+- `check` 只数次数（不算任何收益）；`run` 一次三步，前一步没重现后面写 `skipped`；某一步出错照记 `not_reproduced` 和错误，不重跑。
 
 - 第 1 步：照参考脚本的算法重写 30 条规则（差异 D1–D12 逐条测）；验收是 43 行的次数和两段次数完全相同（规则 8 并列容差除外），命中率、p、秩相关在容差内。
 - 第 2 步：按段顺序回归（大盘、去掉大盘的 35 只平均、去掉前两样的同层平均、剩下的是公司自己），RSP 和 SPY 两种口径，六行 24 格对参考读数。
