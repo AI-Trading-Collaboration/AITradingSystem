@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 from ai_trading_system.config import PROJECT_ROOT
+from ai_trading_system.paths import join_root
 from ai_trading_system.research_bench.entry_timing_math import (
     balance,
     month_mean,
@@ -103,7 +104,9 @@ def registered() -> tuple[dict[str, Any], tuple[int, int]]:
     for by_state in record["weights"]:
         for weights in by_state:
             schedule(1, weights)
-    need(DECISION in (PROJECT_ROOT / record["requirement"]).read_text("utf-8"), "缺授权依据")
+    need(
+        DECISION in join_root(PROJECT_ROOT, record["requirement"]).read_text("utf-8"), "缺授权依据"
+    )
     window = _load(WINDOWS)["windows"][WINDOW]
     need(
         window["role"] == "sensitivity"
