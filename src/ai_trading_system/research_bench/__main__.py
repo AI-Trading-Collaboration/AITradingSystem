@@ -93,7 +93,7 @@ def entry_timing_check() -> None:
 
 @app.command("entry-timing-execute")
 def entry_timing_execute(stage: str) -> None:
-    """课题 A v2.5。仅 rehearse 开放，quality、repair、result、recover 均封存。"""
+    """课题 A v2.6。仅 rehearse 开放，quality、repair、result、recover 均封存。"""
     from ai_trading_system.research_bench.entry_timing_execution import STAGES, dispatch
 
     try:

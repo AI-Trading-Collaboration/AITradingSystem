@@ -39,13 +39,15 @@ def approved():
     attachments = book["execution_authorizations"]
     need(runner.stamp(attachments) == AUTH_SHA and len(attachments) == 1, "授权版本")
     grant = attachments[0]
+    change = runner.amendment(record, spec)
     need(
         grant["decision"] == DECISION
         and grant["stage"] == "quality"
         and grant["epoch"] == EPOCH
         and grant["family"] == record["family"]
-        and grant["code"] == runner.code_sha()
-        and grant["intake"] == program()
+        and grant["code"] == change["prior"]["code"]
+        and grant["intake"] == change["prior"]["intake"]
+        and change["intake"] == program()
         and grant["protocol"] == runner.SUPPLEMENT_SHA
         and grant["record"] == runner.base.RECORD_SHA
         and grant["reference"] == spec["rehearsal"]["input_sha256"]
@@ -146,13 +148,9 @@ def run(db, grant, record, spec, manifest, root):
 
 
 def active():
-    grant, record, spec = approved()
-    note = join_root(PROJECT_ROOT, grant["requirement"]).read_text("utf8")
-    need(
-        note.splitlines().count("quality_contact=0") == 1 and "quality_contact=1" not in note,
-        "公开记录已关闭",
-    )
-    return grant, record, spec
+    # 初检已实际占用。即使有人删除接触行或替换空库，均不能重新进入。
+    approved()
+    raise runner.IncompleteData("公开记录已关闭")
 
 
 def dispatch():

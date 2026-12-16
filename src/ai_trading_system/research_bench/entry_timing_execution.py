@@ -1,4 +1,4 @@
-"""TRADING-2578 v2.5。离线评估台。只有开发期盲态彩排获准。"""
+"""TRADING-2578 v2.6。离线评估台。只有开发期盲态彩排获准。"""
 
 from __future__ import annotations
 
@@ -15,11 +15,13 @@ from ai_trading_system.config import PROJECT_ROOT
 from ai_trading_system.paths import join_root, state_dir
 from ai_trading_system.research_bench import entry_timing as base
 from ai_trading_system.research_bench import entry_timing_panel as panel
-from ai_trading_system.research_bench.entry_timing_math import IncompleteData, need
+from ai_trading_system.research_bench.entry_timing_math import IncompleteData, UnresolvedHit, need
 
 # 只有新批准的 C 区版本才能变更这两份绑定。命令行不能指定授权、路径、种子或参数。
 DECISION = "owner_decision:TRADING-2578:2026-12-16:blind_execution_v25"
 SUPPLEMENT_SHA = "a56764181bec665e97ccc43f427c3757065d6656173a8340558a1d7a14ac229f"
+AMENDMENT = "owner_decision:TRADING-2578:2026-12-17:three_way_hit_v26"
+AMENDMENT_SHA = "11f192641b55439066493fc35e296abf9070c35c902ee95e44c4c5c422df97bc"
 WINDOW_SHA = "57e9228d7002ec91ab3a16a3662dfccb9dfd1fb85ae04f9bf6ed9b31470d7cc1"
 STAGES = ("quality", "repair", "result", "recover")
 Doc = dict[str, Any]
@@ -68,6 +70,8 @@ def code_sha() -> str:
         "entry_timing_math",
         "entry_timing_panel",
         "entry_timing_execution",
+        "entry_timing_intake",
+        "entry_timing_quality",
         "__main__",
     )
     # 授权记录自身的指纹独立核验，不能让包含代码指纹的授权与代码循环引用。
@@ -77,8 +81,71 @@ def code_sha() -> str:
         if name == "entry_timing_execution":
             need(raw.count(SUPPLEMENT_SHA.encode()) == 1, "执行摘要声明")
             raw = raw.replace(SUPPLEMENT_SHA.encode(), b"<checked-separately>")
+            need(raw.count(AMENDMENT_SHA.encode()) == 1, "修订摘要声明")
+            raw = raw.replace(AMENDMENT_SHA.encode(), b"<amendment-checked-separately>")
         blobs[name] = base.digest(raw)
     return stamp(blobs)
+
+
+def amendment(record: Doc, spec: Doc) -> Doc:
+    """v2.5 封存快照保持原样。修订另行绑定初检记录、程序和开发包。"""
+    book = base._load(base.BOOK)
+    updates = book["execution_amendments"]
+    need(len(updates) == 1 and stamp(updates) == AMENDMENT_SHA, "修订登记漂移")
+    new = updates[0]
+    initial = book["execution_authorizations"]
+    old = new["prior"]
+    need(len(initial) == 1 and stamp(initial) == old["authorization_sha256"], "原授权漂移")
+    grant = initial[0]
+    note = join_root(PROJECT_ROOT, grant["requirement"]).read_text("utf8").splitlines()
+    design = join_root(PROJECT_ROOT, new["requirement"]).read_text("utf8").split("\n## 4　", 1)[0]
+    need(
+        old["code"] == grant["code"]
+        and old["intake"] == grant["intake"]
+        and grant["protocol"] == SUPPLEMENT_SHA == old["protocol"]
+        and grant["record"] == base.RECORD_SHA == old["record"]
+        and grant["reference"] == spec["rehearsal"]["input_sha256"] == new["reference"]
+        and grant["epoch"] == new["epoch"]
+        and grant["source_set"] == old["source_set"]
+        and grant["trials"] == new["trials"] == spec["trials"]
+        and new["family"] == record["family"]
+        and new["owner_decision"] == AMENDMENT
+        and new["new_trials"] == 0
+        and new["limits"] == spec["limits"]
+        and new["contacts"] == {"quality": 1, "repair": 0, "result": 0}
+        and all(note.count(f"{k}_contact={v}") == 1 for k, v in new["contacts"].items())
+        and "quality_contact=0" not in note
+        and new["grants"] == dict.fromkeys(STAGES)
+        and new["code"] == code_sha()
+        and AMENDMENT in design
+        and base.digest((design.rstrip() + "\n").encode()) == new["design_sha256"],
+        "版本或封存状态不符",
+    )
+    return new
+
+
+def check_transition(old: Doc, request: Doc, change: Doc) -> None:
+    """只检查衔接关系。原初检不可覆盖，此检查本身不授予复核权。"""
+    prior = change["prior"]
+    grant = {k: v for k, v in old.items() if k not in ("input_bytes", "input_sha256")}
+    need(
+        stamp([grant]) == prior["authorization_sha256"]
+        and all(old[k] == prior[k] for k in ("record", "protocol", "code", "intake", "source_set"))
+        and old["epoch"] == request["epoch"] == change["epoch"]
+        and old["reference"] == request["reference"] == change["reference"]
+        and old["trials"] == request["trials"] == change["trials"]
+        and old["record"] == request["record"]
+        and old["input_sha256"] == request["previous"]
+        and old["source_set"] == request["source_set"]
+        and request["code"] == change["code"]
+        and request["protocol"] == AMENDMENT_SHA
+        and request["stage"] == "repair"
+        and request["decision"]
+        and request["decision"] not in (AMENDMENT, grant["decision"])
+        and request["input_sha256"] != old["input_sha256"]
+        and request.get("evidence"),
+        "不允许跨版复核",
+    )
 
 
 def read_packet(raw: bytes, source: Doc) -> Doc:
@@ -141,8 +208,13 @@ def _check_previous(db: sqlite3.Connection, stage: str, request: Doc) -> None:
         return
     need("quality" in prior and all(s == "complete" for s in prior.values()), "先前尝试未完成")
     old, info, body = archived(db, "repair" if "repair" in prior else "quality")
-    for key in ("code", "record", "protocol", "epoch", "reference"):
-        need(old[key] == request[key], "程序或登记发生漂移")
+    if stage == "repair" and request.get("protocol") == AMENDMENT_SHA:
+        change = amendment(*contract())
+        check_transition(old, request, change)
+        need(change["grants"]["repair"] == request, "复核仍封存")
+    else:
+        for key in ("code", "record", "protocol", "epoch", "reference"):
+            need(old[key] == request[key], "程序或登记发生漂移")
     verdict = json.loads(body)
     if stage == "repair":
         need(
@@ -238,7 +310,12 @@ def process(
         raw = source()
         packet = read_packet(raw, request)
         clock = (2016 * 12 + 6, 47) if blind else panel.HELD
-        checked = panel.quality(packet, clock, record["parameters"])
+        revised = spec["version"] == "2.6"
+        if revised and not blind:
+            checked = panel.quality(packet, clock, record["parameters"], amended=True)
+        else:
+            # 盲态只接收被冻结的 v2.5 开发包，不能给旧缺口事后加标签。
+            checked = panel.quality(packet, clock, record["parameters"])
         need(set(checked) == set(spec["precheck_output"]), "质量输出越界")
         if stage in ("quality", "repair"):
             try:
@@ -258,7 +335,12 @@ def process(
             and baseline["无原股报价日次"] == 16,
             "开发基线不符",
         )
-        history = panel.calculate(dev, record, development=True)
+        audit = None
+        if revised and blind:
+            audit = dict.fromkeys(spec["audit_counts"], 0)
+            history = panel.calculate(dev, record, development=True, audit=audit)
+        else:
+            history = panel.calculate(dev, record, development=True)
         trial = panel.calculate(packet, record, development=False)
         provenance = {
             **request,
@@ -295,19 +377,24 @@ def process(
                 "登记摘要": request["record"],
                 "披露实际优劣": False,
                 "接触验证期": False,
+                **({"开发路径核对": audit, "修订摘要": AMENDMENT_SHA} if audit is not None else {}),
             }
         return {}, full
 
     def guarded():
         try:
             return work()
-        except IncompleteData:
+        except IncompleteData as err:
             if blind or stage != "result":
                 raise
             # 正式输入异常一律双规则停止。不能以较完整的一条单独给出结论。
             return {}, {
                 "状态": "无法判定",
-                "原因": "输入、质量或估计精度无法核实",
+                "原因": (
+                    "存在无法判定的路径"
+                    if isinstance(err, UnresolvedHit)
+                    else "输入、质量或估计精度无法核实"
+                ),
                 "两步判定": [{"定义": name, "解释": "无法判定"} for name in spec["trials"]],
             }
 
@@ -321,12 +408,12 @@ def rehearsal(raw: bytes, record: Doc, spec: Doc, proof: str) -> bytes:
     request = {
         "epoch": "dev-only",
         "code": proof,
-        "protocol": SUPPLEMENT_SHA,
+        "protocol": AMENDMENT_SHA if spec["version"] == "2.6" else SUPPLEMENT_SHA,
         "record": base.RECORD_SHA,
         "reference": spec["rehearsal"]["input_sha256"],
         "input_sha256": base.digest(sample),
         "input_bytes": len(sample),
-        "decision": DECISION,
+        "decision": spec["owner_decision"],
     }
     with closing(sqlite3.connect(":memory:")) as db:
         bootstrap(db, request["epoch"])
@@ -349,6 +436,7 @@ def dispatch(stage: str) -> bytes:
     """当前只接受开发期固定输入。封存分支在打开任何样本、状态库或输入流之前拒绝。"""
     need(stage in ("rehearse", *STAGES), "未知操作")
     record, spec = contract()
+    spec = {**spec, **amendment(record, spec)}
     if stage == "rehearse":
         raw = sys.stdin.buffer.read(spec["rehearsal"]["input_bytes"] + 1)
         return rehearsal(raw, record, spec, code_sha())

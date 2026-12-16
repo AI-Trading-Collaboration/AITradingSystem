@@ -1,4 +1,4 @@
-"""课题 A v2.4 的纯算术。仅供合成路径验证，模块没有数据或运行入口。"""
+"""课题 A 路径和统计判定。v2.6 仅增加未知权益的触线判别，无数据或运行入口。"""
 
 from __future__ import annotations
 
@@ -24,6 +24,27 @@ class IncompleteData(ValueError):
     """不完整数据必须停止，不能替换为空月或自动延长窗口。"""
 
 
+class UnresolvedHit(IncompleteData):
+    """任一实际路径不确定，两个定义共同停止。"""
+
+
+def path_hit(values, floors):
+    """未知日净值保留 None。下界仅用于证明全程未触线，不得充作价格或终值。"""
+    need(
+        values
+        and values[-1] is not None
+        and sum(v is None for v in values) == len(floors)
+        and all(v is None or isfinite(v) and v >= 0 for v in values)
+        and all(isfinite(x) and x >= 0 for x in floors),
+        "wealth",
+    )
+    if any(v is not None and v <= LOSS_NAV for v in values):
+        return 1.0
+    if all(x > LOSS_NAV for x in floors):
+        return 0.0
+    raise UnresolvedHit("权益缺口导致触线无法判定")
+
+
 def need(ok, why):
     if not ok:
         raise IncompleteData(why)
@@ -33,7 +54,7 @@ def good(x):
     return x is not None and isfinite(x) and x > 0
 
 
-def last_close_prices(prices, status):
+def last_close_prices(prices, status, *, holding=False):
     # Recorded certified no-trade days only. No automatic NaN -> halt conversion.
     need(len(prices) == len(status) > 0, "calendar")
     values = []
@@ -42,8 +63,11 @@ def last_close_prices(prices, status):
             need(good(z), "price missing")
             values.append(z)
         elif s == "halt":
-            need(bool(values), "no prior mark")
+            need(bool(values) and values[-1] is not None, "no prior mark")
             values.append(values[-1])
+        elif s == "unpriced" and holding:
+            need(z is None and values, "unknown equity mark")
+            values.append(None)
         else:
             raise IncompleteData("unexplained missing data")
     return values
@@ -51,8 +75,11 @@ def last_close_prices(prices, status):
 
 def _signal(prices, status, window):
     need(window in (50, 200) and len(prices) == window + 20, "SMA history")
-    marks = last_close_prices(prices, status)
-    for k in range(21):
+    # 只允许在最后一个可触发日之后出现 U。不能让未知价格进入任何均线。
+    end = status.index("unpriced") if "unpriced" in status else len(status)
+    need(end >= window and "quote" not in status[end:], "unknown SMA input")
+    marks = last_close_prices(prices[:end], status[:end])
+    for k in range(end - window + 1):
         if status[window - 1 + k] == "quote" and marks[window - 1 + k] > fmean(
             marks[k : k + window]
         ):
@@ -192,19 +219,24 @@ def value_path(prices, status, cash, w, entry, L, c=None, fee=COST):
         release = L
     else:
         release = L
-        while release <= H and status[release] == "halt":
+        while release <= H and status[release] in ("halt", "unpriced"):
             release += 1
         need(release <= H and status[release] == "quote", "no supported terminal mark")
         last = release
-    marks = last_close_prices(prices[: last + 1], status[: last + 1])
+    marks = last_close_prices(prices[: last + 1], status[: last + 1], holding=True)
     unfilled, occupied = usage(entry, w, cash, status[entry] == "quote", L, release, c)
     value = cash.copy()
     if unfilled:
-        return (unfilled, occupied, float(min(value) <= LOSS_NAV), value[-1] - 1), value
+        return (unfilled, occupied, path_hit(value, []), value[-1] - 1), value
     reserve = 1 - spend / cash[entry]
     shares = spend / (1 + fee) / marks[entry]
+    floors = []
     for k in range(entry, last + 1):
-        value[k] = reserve * cash[k] + shares * marks[k]
+        if marks[k] is None:
+            value[k] = None
+            floors.append(reserve * cash[k])
+        else:
+            value[k] = reserve * cash[k] + shares * marks[k]
     if not c:
         amount = shares * marks[last] * (1 - fee)
         for k in range(last, H + 1):
@@ -222,8 +254,7 @@ def value_path(prices, status, cash, w, entry, L, c=None, fee=COST):
                 if sold is not None and k >= sold:
                     stock *= (1 - fee) * cash[k] / cash[sold]
             value[k] = reserve * cash[k] + units * (face + stock)
-    need(all(isfinite(v) and v >= 0 for v in value), "wealth")
-    return (unfilled, occupied, float(min(value) <= LOSS_NAV), value[-1] - 1), value
+    return (unfilled, occupied, path_hit(value, floors), value[-1] - 1), value
 
 
 def check_month(record):
@@ -323,7 +354,7 @@ def capped_lag(prices, status, n):
     return _signal(prices, s, n)
 
 
-def case_contrast(rows, lag, q):
+def check_rows(rows):
     need(
         all(
             len(r) == 4
@@ -335,8 +366,14 @@ def case_contrast(rows, lag, q):
         ),
         "case",
     )
-    a, b = paired(rows, lag, q)
-    first = rows[0]
+
+
+def case_contrast(rows, lag, q):
+    check_rows(rows)
+    return contrasts(*paired(rows, lag, q), rows[0])
+
+
+def contrasts(a, b, first):
     # Primary and description in pp. Matching columns in fractions.
     return (
         100 * (a[2] - b[2]),

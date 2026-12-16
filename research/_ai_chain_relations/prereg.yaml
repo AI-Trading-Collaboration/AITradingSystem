@@ -1103,3 +1103,43 @@ execution_authorizations:
     code: 1e0cbc7eb6df385f4520a34d2c2c3385f5f31ced30ac240d16c664e889f00818
     source_set: a54d1f6ea79ba12da9e58742b6d55c232b3742d1508a4ed1bb9240b2b3341884
     intake: d6d7cfa65b84ec0b86c4b0677727a4e2c02cf356c2547ae26351d2af973b58a2
+
+# v2.6 追加规则修订。原两项、初检及其时期标识原样延续，未授权任何新接触。
+execution_amendments:
+  - family: sp500-recovery-signal
+    task: TRADING-2578
+    version: "2.6"
+    registered: "2026-12-17"
+    owner: research_governance
+    owner_decision: owner_decision:TRADING-2578:2026-12-17:three_way_hit_v26
+    requirement: docs/requirements/TRADING-2578_Entry_Timing_v26.md
+    status: development_rehearsal_only
+    rationale: "已接触质量资料，权益实质变化时不能把停牌前价视为上界。"
+    intended_effect: "可核已触线则触线，未知权益取零仍全程未触线则未触线，否则全题停止。"
+    validation_evidence: "三档合成路径、原开发包盲态核对与原模拟复算，见同版验收记录。"
+    review_condition: "任何真实接触、修复、输入或方法变更须另行批准。"
+    prior:
+      commit: 66d9b8beb605a40bb1fbaf6b7f74718360ee00a0
+      authorization_sha256: 57b0d25cb04f5131025fa9275a5ef80ec560da1f51e5355cf81c2428d4aee565
+      record: e39ae042acaaa8acfb1981e1b544b6063be5dbb8e35c6d5784db86e31255b64c
+      protocol: a56764181bec665e97ccc43f427c3757065d6656173a8340558a1d7a14ac229f
+      code: 1e0cbc7eb6df385f4520a34d2c2c3385f5f31ced30ac240d16c664e889f00818
+      intake: d6d7cfa65b84ec0b86c4b0677727a4e2c02cf356c2547ae26351d2af973b58a2
+      source_set: a54d1f6ea79ba12da9e58742b6d55c232b3742d1508a4ed1bb9240b2b3341884
+    epoch: TRADING-2578/v2.5/initial
+    trials: [A-MA50, A-MA200]
+    new_trials: 0
+    reopened_rounds: 0
+    limits: {quality: 1, repair: 1, result: 1}
+    contacts: {quality: 1, repair: 0, result: 0}
+    grants: {quality: null, repair: null, result: null, recover: null}
+    format: entry_panel.2.6
+    unknown_status: U
+    rule: verified_hit_else_strictly_safe_floor_else_stop_all
+    path_scope: [A0, A1, A2_positive_each, A3_each]
+    audit_counts: [方案路径, 受影响路径, 受影响股票月, 原可判路径变化, 普通停牌日次, 权益变化停牌日次]
+    reference: f414e24456b1e5c0be2a0fb9dbdac08211f5988661cbd60714a1804efafc7a12
+    design_sha256: 9b5e6e441770727adfe6b19777a3d0ccc9225b4b4b9fc028b25bac041d1c4356
+    simulation_sha256: 92f7b885511348d5a3e0ca22919b8b5ff72621937f0caf575d009d72d30ac050
+    code: a428b3956447f95efca3eb7021bff790eb0417a44a60207f3dd4df74ebea559d
+    intake: 2f47274111857c8ccf805bfd8d912943744282edbfa15cf99ae61771e62a1673

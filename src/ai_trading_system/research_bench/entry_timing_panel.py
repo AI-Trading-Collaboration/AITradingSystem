@@ -1,4 +1,4 @@
-"""课题 A v2.5。固定输入上的资格、质量和报告。无文件、网络、权限或日志入口。"""
+"""课题 A 固定输入上的资格、质量和报告。无文件、网络、权限或日志入口。"""
 
 from __future__ import annotations
 
@@ -126,9 +126,40 @@ def conversion(case: Row, h: int) -> m.Conversion | None:
     return c
 
 
-def check_case(c: Row, h: int, reference: list) -> None:
+def check_rights(c: Row, amended: bool) -> None:
+    """核对外部证明的结构和覆盖。不能从逐日价格反推权益、现金流或交易资格。"""
+    status = c["status"]
+    offsets = [i - LOOKBACK for i, s in enumerate(status) if s == "U"]
+    if not offsets:
+        need("rights" not in c, "多余权益声明")
+        return
+    need(amended and offsets[0] > 0, "未批准或涉及判断日前")
+    proof = c["rights"]
+    flags = {"halt_confirmed", "changed", "nonnegative", "mark_only", "exit_verified"}
     need(
-        set(c) == {"key", "last", "event", "prices", "status", "terms"} and type(c["key"]) is int,
+        set(proof) == flags | {"offsets", "evidence_sha256"}
+        and all(proof[k] is True for k in flags)
+        and all(type(k) is int for k in proof["offsets"])
+        and proof["offsets"] == offsets,
+        "权益依据不全",
+    )
+    digest = proof["evidence_sha256"]
+    need(
+        isinstance(digest, str)
+        and len(digest) == 64
+        and all(v in "0123456789abcdef" for v in digest),
+        "权益凭证版本",
+    )
+    # 不计算 T 后信号，仅检查未知日是否会进入后续可用均线窗口。
+    end = LOOKBACK + min(c["last"], 20) + 1
+    need("Q" not in status[LOOKBACK + offsets[0] : end], "未知权益影响均线")
+
+
+def check_case(c: Row, h: int, reference: list, *, amended=False) -> None:
+    check_rights(c, amended)
+    need(
+        set(c) - {"rights"} == {"key", "last", "event", "prices", "status", "terms"}
+        and type(c["key"]) is int,
         "案例字段",
     )
     last = c["last"]
@@ -150,7 +181,7 @@ def check_case(c: Row, h: int, reference: list) -> None:
     if terms:
         cutoff = LOOKBACK + terms.first - 1
     else:
-        while cutoff < len(status) and status[cutoff] == "H":
+        while cutoff < len(status) and status[cutoff] in ("H", "U"):
             cutoff += 1
     need(cutoff < len(status) and status[cutoff] == "Q", "缺可核终值")
     for k, (price, s) in enumerate(zip(prices, status, strict=True)):
@@ -159,7 +190,8 @@ def check_case(c: Row, h: int, reference: list) -> None:
         elif s == "Q":
             need(number(price) and price > 0, "缺报价")
         else:
-            need(s == "H" and price is None, "缺口须核实，不使用填充值")
+            need(s in ("H", "U") and price is None, "缺口须核实，不使用填充值")
+            need(s != "H" or status[k - 1] != "U", "未知权益后无可沿用的前价")
     # 仅核对判断日当时已知的历史量，不产生 T 后的信号或盈亏。
     hist = m.last_close_prices(
         prices[:200], ["quote" if v == "Q" else "halt" for v in status[:200]]
@@ -196,13 +228,14 @@ def check_month(row: Row, month: int, p: Row) -> dict[int, list]:
     return selected
 
 
-def quality(panel: Row, clock: tuple[int, int], p: Row) -> Row:
+def quality(panel: Row, clock: tuple[int, int], p: Row, *, amended=False) -> Row:
     """白名单输出。不给姓名、逐月、修复方向、交易信号、配对或任何效果信息。"""
     start, n = clock
     totals = dict.fromkeys(FIELDS, 0)
     ids = set()
     rows = panel.get("months", [])
-    if set(panel) != {"schema", "months"} or panel["schema"] != "entry_panel.2.5" or len(rows) != n:
+    schema = "entry_panel.2.6" if amended else "entry_panel.2.5"
+    if set(panel) != {"schema", "months"} or panel["schema"] != schema or len(rows) != n:
         return {"质量": "停止", "日历月": n, **totals, "未核清": 1, "缺资料月": n}
     calendar = {}
     for offset, row in enumerate(rows):
@@ -217,7 +250,7 @@ def quality(panel: Row, clock: tuple[int, int], p: Row) -> Row:
             errors = 0
             for c in row["cases"]:
                 try:
-                    check_case(c, h, sel[c["key"]])
+                    check_case(c, h, sel[c["key"]], amended=amended)
                     totals["提前退出"] += c["last"] < h
                     totals["并购"] += c["event"] == "merger"
                     totals["退市"] += c["event"] == "delisted"
@@ -246,17 +279,18 @@ def quality(panel: Row, clock: tuple[int, int], p: Row) -> Row:
     return {"质量": "合格" if good else "停止", "日历月": n, **totals}
 
 
-def evaluate(case: Row, cash: list[float], w: float, state: int, weights: list, month: int):
+def evaluate(
+    case: Row, cash: list[float], w: float, state: int, weights: list, month: int, *, audit=None
+):
     """同一格先独立计价，再混合 20 个日期。全额对照也以 T+1 为起点。"""
     n = LOOKBACK
-    statuses = [{"Q": "quote", "H": "halt", "E": "ended"}[s] for s in case["status"]]
+    mapping = {"Q": "quote", "H": "halt", "U": "unpriced", "E": "ended"}
+    statuses = [mapping[s] for s in case["status"]]
     prices = case["prices"]
     last = case["last"]
     h = len(cash) - 1
     terms = conversion(case, h)
     args = prices[n:], statuses[n:], cash
-    grid = [m.value_path(*args, w, day, last, terms)[0] for day in range(1, 22)]
-    full = m.value_path(*args, 1.0, 1, last, terms)[0]
     clocks = statuses[: n + 21]
     for k in range(n + last + 1, len(clocks)):
         clocks[k] = "ended"
@@ -278,14 +312,55 @@ def evaluate(case: Row, cash: list[float], w: float, state: int, weights: list, 
         lag50,
         lag200,
     )
+    # A0、A1 各一次。两条规则的 A2 只计算正权重路径，A3 各自独立保留。
+    schedules = [
+        [(d, p) for d, p in m.schedule(lag, weights[i][state]) if p > 0]
+        for i, lag in enumerate(lags)
+    ]
+    uses = [1, *(lag + 1 for lag in lags), *(d for sel in schedules for d, _ in sel)]
+    grid = {}
+    affected = set()
+    changes = set()
+    for day in sorted(set(uses)):
+        row, nav = m.value_path(*args, w, day, last, terms)
+        grid[day] = row
+        if audit is not None:
+            if None in nav:
+                affected.add(day)
+            elif row[2] != float(min(nav) <= m.LOSS_NAV):
+                changes.add(day)
+    full, nav = m.value_path(*args, 1.0, 1, last, terms)
+    m.check_rows([*grid.values(), full])
+    first = grid[1]
+    if audit is not None:
+        changed = int(None not in nav and full[2] != float(min(nav) <= m.LOSS_NAV))
+        changed += sum(day in changes for day in uses)
+        audit["原可判路径变化"] += changed
+        need(changed == 0, "原路径触线变化")
+        count = int(None in nav) + sum(day in affected for day in uses)
+        audit["方案路径"] += len(uses) + 1
+        audit["受影响路径"] += count
+        audit["受影响股票月"] += int(count > 0)
+        audit["普通停牌日次"] += case["status"].count("H")
+        audit["权益变化停牌日次"] += case["status"].count("U")
+        if "U" not in case["status"]:
+            # 同一开发包在内存复核旧版 21 格的混合次序，不输出每格的数值。
+            dense = [
+                grid[d] if d in grid else m.value_path(*args, w, d, last, terms)[0]
+                for d in range(1, 22)
+            ]
     out = []
-    for i, lag in enumerate(lags):
-        q = weights[i][state]
-        a, b = m.paired(grid, lag, q)
-        first = grid[0]
+    for i, (lag, sel) in enumerate(zip(lags, schedules, strict=True)):
+        a = m.average([grid[d] for d, _ in sel], [p for _, p in sel])
+        b = grid[lag + 1]
+        if audit is not None and "U" not in case["status"]:
+            need(
+                m.case_contrast(dense, lag, weights[i][state]) == m.contrasts(a, b, first),
+                "原配对结果变化",
+            )
         out.append(
             (
-                *m.case_contrast(grid, lag, q),
+                *m.contrasts(a, b, first),
                 a[0],
                 a[1],
                 b[0],
@@ -297,7 +372,8 @@ def evaluate(case: Row, cash: list[float], w: float, state: int, weights: list, 
     return plan, out
 
 
-def calculate(panel: Row, record: Row, *, development: bool):
+def calculate(panel: Row, record: Row, *, development: bool, audit=None):
+    need(audit is None or development, "禁止在验证期统计开发审计")
     monthly = []
     plans = []
     aliases = {}
@@ -308,7 +384,9 @@ def calculate(panel: Row, record: Row, *, development: bool):
         group = [[], []]
         for case in row["cases"]:
             w = min(1.0, target / vol[case["key"]])
-            plan, items = evaluate(case, row["cash"], w, state, record["weights"], month)
+            plan, items = evaluate(
+                case, row["cash"], w, state, record["weights"], month, audit=audit
+            )
             if development:
                 plan = replace(plan, security=aliases.setdefault(case["key"], len(aliases)))
                 plan.check()
