@@ -89,10 +89,12 @@ def code_sha() -> str:
 
 def amendment(record: Doc, spec: Doc) -> Doc:
     """v2.5 封存快照保持原样。修订另行绑定初检记录、程序和开发包。"""
+    from ai_trading_system.research_bench import entry_timing_repair as repair
+
     book = base._load(base.BOOK)
     updates = book["execution_amendments"]
     need(len(updates) == 1 and stamp(updates) == AMENDMENT_SHA, "修订登记漂移")
-    new = updates[0]
+    new = repair.binding(book, updates[0])
     initial = book["execution_authorizations"]
     old = new["prior"]
     need(len(initial) == 1 and stamp(initial) == old["authorization_sha256"], "原授权漂移")
@@ -209,9 +211,12 @@ def _check_previous(db: sqlite3.Connection, stage: str, request: Doc) -> None:
     need("quality" in prior and all(s == "complete" for s in prior.values()), "先前尝试未完成")
     old, info, body = archived(db, "repair" if "repair" in prior else "quality")
     if stage == "repair" and request.get("protocol") == AMENDMENT_SHA:
+        from ai_trading_system.research_bench import entry_timing_repair as repair
+
         change = amendment(*contract())
         check_transition(old, request, change)
-        need(change["grants"]["repair"] == request, "复核仍封存")
+        # 原附件的空权限不回写。只接受本次独立签定且尚未用过的唯一请求。
+        need(repair.permits(request), "复核仍封存")
     else:
         for key in ("code", "record", "protocol", "epoch", "reference"):
             need(old[key] == request[key], "程序或登记发生漂移")

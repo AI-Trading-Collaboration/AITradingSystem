@@ -1143,3 +1143,30 @@ execution_amendments:
     simulation_sha256: 92f7b885511348d5a3e0ca22919b8b5ff72621937f0caf575d009d72d30ac050
     code: a428b3956447f95efca3eb7021bff790eb0417a44a60207f3dd4df74ebea559d
     intake: 2f47274111857c8ccf805bfd8d912943744282edbfa15cf99ae61771e62a1673
+
+# v2.6 原附件及初检不回写。独立授权仅对应一次已冻结的质量复核。
+repair_authorizations:
+  - family: sp500-recovery-signal
+    task: TRADING-2578
+    decision: owner_decision:TRADING-2578:2026-12-17:repair_quality_v26
+    registered: "2026-12-17"
+    requirement: docs/requirements/TRADING-2578_Repair_Quality.md
+    version: "2.6"
+    stage: repair
+    granted: {quality: 0, repair: 1, result: 0, recover: 0}
+    epoch: TRADING-2578/v2.5/initial
+    trials: [A-MA50, A-MA200]
+    new_trials: 0
+    owner: research_governance
+    rationale: "仅核实首次检查留存的原缺口，修复包与来源先行冻结。"
+    intended_effect: "全部按原文处理、完整非空月份达标且无未核清项。未通过即停。"
+    minimum_complete: 42
+    validation_evidence: "原包逆向还原、合成故障和重复启动隔离测试。"
+    review_condition: "仅一次，结果和恢复阶段无权限。"
+    protocol: 11f192641b55439066493fc35e296abf9070c35c902ee95e44c4c5c422df97bc
+    predecessor_commit: c0797e61fa2ec52f57c578fca411e0f2eec14072
+    predecessor_code: a428b3956447f95efca3eb7021bff790eb0417a44a60207f3dd4df74ebea559d
+    seal_sha256: d3c1de6c812377b1de3cc06ef1965b6f516e3a701b0d33c63c07cdaa807f8f63
+    code: 8907230c2906c7435bc7616d7ba5b2790f3ef8921eb05bb1c718765cfd509803
+    adapter: ddc4eebc1ec19fd2cb40015a223221d4beedb242af7e8314cadef33bf595e590
+    request_sha256: 9224b9f52977de7d63d8ae8cf43752d4d4201c41def477ad21665de15b4113b5
