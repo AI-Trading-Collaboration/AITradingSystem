@@ -274,9 +274,9 @@ lines:
             note: 初检已用完，v2.5 停止，证据核查结束。修复复核和正式结果各零次。
             cards: [TRADING-2578_ENTRY_TIMING]
           - text: 课题 A 按 v2.6 登记三档触线规则并做开发期验收
-            state: todo
+            state: done
             date: "2026-12-17"
-            note: 保留原首轮及接触计数，仅验收开发期和合成情景。
+            note: 开发期原可判路径无变化，固定模拟复算一致。任何路径不明则全题停止，修复复核和正式结果均封存。
             cards: [TRADING-2578_ENTRY_TIMING]
           - text: 第 8 期续期卡
             state: todo

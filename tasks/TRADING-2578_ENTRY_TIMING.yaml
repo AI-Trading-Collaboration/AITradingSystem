@@ -2,8 +2,8 @@ schema_version: task.v1
 id: TRADING-2578_ENTRY_TIMING
 area: 研究 / 转强信号配对检验
 priority: P1
-status: IN_PROGRESS
-next_owner: 研究工程
-next_step: 登记 v2.6，完成仅开发期的盲态验收和原模拟对照，保持真实阶段关闭。
-acceptance: 三档按路径先判，任一路径不明全题停止。报告受影响路径数和原 M2 模拟变化，原首轮两项和全部接触计数保留。
+status: BASELINE_DONE
+next_owner: 研究负责人
+next_step: 另行决定是否授权一次仅核资料的修复复核。触线判断和正式结果须质量通过后另行批准。
+acceptance: v2.6 已登记。开发期受影响 0 条，原 160 项误报和 4 项基准检验力复算一致。任一实际路径不明则全题停止。初检已用完，复核和正式结果各零次。
 notes: production_effect=none。broker_action=none。接触记录与试验轨迹续记见 docs/requirements/TRADING-2578_Initial_Quality.md。owner_decision:TRADING-2578:2026-12-17:initial_quality_only。owner_decision:TRADING-2578:2026-12-17:stop_v25_assess_only 仅限停止与评估。owner_decision:TRADING-2578:2026-12-17:three_way_hit_v26 见 docs/requirements/TRADING-2578_Entry_Timing_v26.md。
