@@ -1170,3 +1170,31 @@ repair_authorizations:
     code: 8907230c2906c7435bc7616d7ba5b2790f3ef8921eb05bb1c718765cfd509803
     adapter: ddc4eebc1ec19fd2cb40015a223221d4beedb242af7e8314cadef33bf595e590
     request_sha256: 9224b9f52977de7d63d8ae8cf43752d4d4201c41def477ad21665de15b4113b5
+
+# 只追加执行许可。计算仍读取复核提交中的原登记，接触以同一尝试库和下列文件第 3 节为准。
+result_authorizations:
+  - family: sp500-recovery-signal
+    task: TRADING-2578
+    decision: owner_decision:TRADING-2578:2026-12-17:single_result_v26
+    registered: "2026-12-17"
+    requirement: docs/requirements/TRADING-2578_Result.md
+    version: "2.6"
+    stage: result
+    granted: {quality: 0, repair: 0, result: 1, recover: 0}
+    epoch: TRADING-2578/v2.5/initial
+    read_id: TRADING-2578/v2.6/result/1
+    trials: [A-MA50, A-MA200]
+    new_trials: 0
+    reopened_rounds: 0
+    owner: research_governance
+    rationale: "单次复核通过后，仅授权原两项共同正式读取。"
+    intended_effect: "使用复核通过的原提交、程序、登记、输入和指纹，沿用共同停止及报告次序。"
+    validation_evidence: "原开发盲演、三档验收、单次复核凭证和同一尝试库。"
+    review_condition: "一旦占位即关闭，失败或中断也不重开。"
+    frozen_commit: 0b2e3bfd9a0b0fb9408031e67df4efec2150d86c
+    frozen_registry_blob: cc60c71bd18187cc01167c73bd56c206bf4ff9d6
+    repair_closure: 1dbb83c107227281b10aea227ef88fb0f0cb127c
+    protocol: 11f192641b55439066493fc35e296abf9070c35c902ee95e44c4c5c422df97bc
+    code: 8907230c2906c7435bc7616d7ba5b2790f3ef8921eb05bb1c718765cfd509803
+    seal_sha256: d3c1de6c812377b1de3cc06ef1965b6f516e3a701b0d33c63c07cdaa807f8f63
+    request_sha256: c24153c11adc47c32835a288d8e3be12814dcfed3aaadb403edcc71557cea76c

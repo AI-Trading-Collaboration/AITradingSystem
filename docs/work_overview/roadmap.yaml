@@ -283,6 +283,11 @@ lines:
             date: "2026-12-17"
             note: 唯一复核机会已使用，原包和接触记录保留。未执行正式结果计算。
             cards: [TRADING-2578_ENTRY_TIMING]
+          - text: 课题 A 按原冻结版本共同读取两条规则并关闭
+            state: todo
+            date: "2026-12-17"
+            note: 唯一授权绑定原复核凭证，按登记次序交付，一次占用后禁止重跑。
+            cards: [TRADING-2578_ENTRY_TIMING]
           - text: 第 8 期续期卡
             state: todo
             date: "2026-12-25"
