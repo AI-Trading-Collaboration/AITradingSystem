@@ -271,7 +271,7 @@ lines:
           - text: 课题 A 按 v2.5 单独核对验证期数据质量
             state: done
             date: "2026-12-17"
-            note: 单次初检已用完，覆盖汇总本地归档。修复复核和正式结果各零次。
+            note: 初检已用完，v2.5 停止，证据核查结束。已记录 v2.6 评估，尚未生效。修复复核和正式结果各零次。
             cards: [TRADING-2578_ENTRY_TIMING]
           - text: 第 8 期续期卡
             state: todo

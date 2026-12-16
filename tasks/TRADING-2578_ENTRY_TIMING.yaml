@@ -4,6 +4,6 @@ area: 研究 / 转强信号配对检验
 priority: P1
 status: BASELINE_DONE
 next_owner: 研究负责人
-next_step: 初检次数已用完。任何后续阶段均须另行决定并满足原有前提。
-acceptance: 已在首次接触前持久占用并归档整体质量汇总，初检已关闭。复核和结果计算各零次。
-notes: production_effect=none。broker_action=none。接触记录见 docs/requirements/TRADING-2578_Initial_Quality.md。owner_decision:TRADING-2578:2026-12-17:initial_quality_only。
+next_step: 原协议停止。待决定是否另行批准 v2.6 补充登记和程序适配。复核与结果仍须分别批准。
+acceptance: 原两项预留和初检记录保留。证据核查结束，首次结果前的修订评估已留痕。复核和结果计算各零次。
+notes: production_effect=none。broker_action=none。接触记录与试验轨迹续记见 docs/requirements/TRADING-2578_Initial_Quality.md。owner_decision:TRADING-2578:2026-12-17:initial_quality_only。owner_decision:TRADING-2578:2026-12-17:stop_v25_assess_only 仅限停止与评估。
