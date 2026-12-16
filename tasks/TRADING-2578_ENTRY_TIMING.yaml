@@ -2,8 +2,8 @@ schema_version: task.v1
 id: TRADING-2578_ENTRY_TIMING
 area: 研究 / 转强信号配对检验
 priority: P1
-status: IN_PROGRESS
-next_owner: 研究维护者
-next_step: 仅按 v2.5 执行一次质量初检。复核和结果继续封存。
-acceptance: 接触来源前占用唯一初检机会，固定输入并归档质量汇总。复核、实测表现、结果计算及恢复均关闭。
-notes: production_effect=none。broker_action=none。需求见 docs/requirements/TRADING-2578_Initial_Quality.md。owner_decision:TRADING-2578:2026-12-17:initial_quality_only。
+status: BASELINE_DONE
+next_owner: 研究负责人
+next_step: 初检次数已用完。任何后续阶段均须另行决定并满足原有前提。
+acceptance: 已在首次接触前持久占用并归档整体质量汇总，初检已关闭。复核和结果计算各零次。
+notes: production_effect=none。broker_action=none。接触记录见 docs/requirements/TRADING-2578_Initial_Quality.md。owner_decision:TRADING-2578:2026-12-17:initial_quality_only。

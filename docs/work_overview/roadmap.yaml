@@ -269,9 +269,9 @@ lines:
             note: 开发期全历史和固定末 47 月仅检查流程。质量初检、修复复核和结果计算均封存。
             cards: [TRADING-2578_ENTRY_TIMING]
           - text: 课题 A 按 v2.5 单独核对验证期数据质量
-            state: now
+            state: done
             date: "2026-12-17"
-            note: 初检仅限一次。覆盖汇总只在本地归档，修复复核和结果未授权。
+            note: 单次初检已用完，覆盖汇总本地归档。修复复核和正式结果各零次。
             cards: [TRADING-2578_ENTRY_TIMING]
           - text: 第 8 期续期卡
             state: todo
