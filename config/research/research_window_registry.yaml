@@ -502,6 +502,27 @@ windows:
       - selected_months_through_may_2020_only
       - previously_seen_history_no_strategy_outcomes
       - no_default_research_window_or_validation_permission
+  entry_timing_rehearsal_v25:
+    start: 1996-01-31
+    end: 2020-12-01
+    requested_start: 1996-01-31
+    actual_start: 1996-01-31
+    actual_portfolio_start: 1996-01-31
+    role: sensitivity
+    question_types: []
+    assets: [SP500_historical_members, SPY, RF]
+    exact_or_proxy: proxy
+    data_quality_contract: entry_panel_frozen_v25
+    data_source: anonymous_offline_development_panel
+    data_spec: research/_ai_chain_relations/prereg.yaml
+    read_policy: development_blind_rehearsal_only
+    allowed_usage: [offline_blind_rehearsal]
+    blocked_usage: [signal_development, parameter_selection, validation_read, trial_or_screen,
+                    promotion_evidence, production, paper_shadow, broker_order]
+    caveats:
+      - overlapping_last_47_development_months_for_engineering_only
+      - no_quality_or_result_access_to_validation
+      - no_outcome_export
 safety_boundary:
   research_only: true
   actual_path_required: true

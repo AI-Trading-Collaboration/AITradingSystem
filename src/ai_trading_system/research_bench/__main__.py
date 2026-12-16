@@ -91,6 +91,21 @@ def entry_timing_check() -> None:
     typer.echo(json.dumps(summary, ensure_ascii=False, indent=2))
 
 
+@app.command("entry-timing-execute")
+def entry_timing_execute(stage: str) -> None:
+    """课题 A v2.5。仅 rehearse 开放，quality、repair、result、recover 均封存。"""
+    from ai_trading_system.research_bench.entry_timing_execution import STAGES, dispatch
+
+    try:
+        body = dispatch(stage)
+    except Exception:
+        # 禁止把异常详情、数据、路径或不完整报告写入终端。
+        msg = "未授权或未完成，禁止重复读取。" if stage in STAGES else "盲态演练未完成。"
+        typer.echo("课题 A 已停止。" + msg, err=True)
+        raise typer.Exit(1) from None
+    typer.echo(body.decode("utf-8"))
+
+
 @app.command("benchmarks")
 def benchmarks_command(
     snapshot: Annotated[str, typer.Option(help="长历史快照 ID，默认 LATEST。")] = "",

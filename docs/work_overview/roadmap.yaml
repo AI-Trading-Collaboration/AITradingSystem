@@ -263,6 +263,11 @@ lines:
             date: "2026-12-16"
             note: 仅完成登记和执行前检查。验证期仍封存，是否读取另行决定。
             cards: [TRADING-2578_ENTRY_TIMING]
+          - text: 课题 A 补充执行协议与盲态彩排
+            state: done
+            date: "2026-12-16"
+            note: 开发期全历史和固定末 47 月仅检查流程。质量初检、修复复核和结果计算均封存。
+            cards: [TRADING-2578_ENTRY_TIMING]
           - text: 第 8 期续期卡
             state: todo
             date: "2026-12-25"

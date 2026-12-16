@@ -1043,3 +1043,39 @@ reservations:
       -
         - [0.039974234556207855, 0.038855941016012634, 0.030037021468418176, 0.023827034010794734, 0.017378222706241984, 0.025001581980554563, 0.01923218369185897, 0.013786327386274158, 0.013086765906765068, 0.013972635081197352, 0.015206301983998112, 0.02119125277762489, 0.014753503938005614, 0.013914700494695493, 0.0061996014996029015, 0.00980093653387563, 0.007631808527643551, 0.012208178483762308, 0.007891999439076477, 0.6560497685173896]
         - [0.013797012589029394, 0.01158613634097291, 0.018974179894612992, 0.017661199064339266, 0.005161267696871412, 0.011313059273888764, 0.003358902306270727, 0.009719759646754552, 0.0029663865546218486, 0.007138185313651152, 0.015982588942009553, 0.009572069313555382, 0.004866414402018117, 0.011028934622443962, 0.0206974233430159, 0.005594438574065059, 0.005029362172219315, 0.005929909203653336, 0.012106027418942058, 0.8075167433270642]
+
+# 执行附件不创建新定义，按 family 连接原登记。所有真实接触均须以后另行批准。
+execution_supplements:
+  - family: sp500-recovery-signal
+    task: TRADING-2578
+    owner_decision: owner_decision:TRADING-2578:2026-12-16:blind_execution_v25
+    version: "2.5"
+    registered: 2026-12-16
+    status: development_rehearsal_only
+    owner: research_governance
+    requirement: docs/requirements/TRADING-2578_Entry_Timing_v25.md
+    rationale: "在唯一结果读取之前验证程序，独立约束质量接触。"
+    intended_effect: "封存真实样本，阻断重复启动和失败重算。"
+    validation_evidence: "完整开发时钟的盲态演练和合成故障测试，未产生策略证据。"
+    review_condition: "开放任何真实接触、修复输入或更换版本前重新批准。"
+    original_record_sha256: e39ae042acaaa8acfb1981e1b544b6063be5dbb8e35c6d5784db86e31255b64c
+    original_commit: 165be5b1bf0897b88049724f10f2ad29d5b244aa
+    trials: [A-MA50, A-MA200]
+    new_trials: 0
+    rehearsal:
+      window_id: entry_timing_rehearsal_v25
+      selection: ["2016-07", "2020-05"]
+      reference_calendar_months: 293
+      simulated_calendar_months: 47
+      last_valuation: 2020-12-01
+      format: entry_panel.2.5
+      input_bytes: 40243730
+      input_sha256: f414e24456b1e5c0be2a0fb9dbdac08211f5988661cbd60714a1804efafc7a12
+      adapter_sha256: bf84fff5aff5f70d7a82a77f90f9c5894cdc2cc3ecdf437e442b8998d2f2ffb9
+      clock_sha256: 68dbbac524009e07b0cc0261ccef1da63583dcb104c4f87e32403f0af8294ad2
+      disclose_outcomes: false
+    limits: {quality: 1, repair: 1, result: 1}
+    reads: {quality: 0, repair: 0, result: 0}
+    grants: {quality: null, repair: null, result: null, recover: null}
+    precheck_output: [质量, 日历月, 完整非空月, 真空月, 缺资料月, 候选, 证券, 提前退出, 退市, 并购, 无原股报价日次, 未核清]
+    stop: "缺证据、超限、版本不符或执行中断即停止。结果完整归档后只准原样恢复。"

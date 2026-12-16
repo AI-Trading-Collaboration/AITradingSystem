@@ -2,8 +2,8 @@ schema_version: task.v1
 id: TRADING-2578_ENTRY_TIMING
 area: 研究 / 转强信号配对检验
 priority: P1
-status: BASELINE_DONE
-next_owner: 研究授权方
-next_step: 登记与执行前验收完毕。验证期封存，是否授权一次读取另行决定，现阶段不得读取。
-acceptance: 两条均线计入共用登记册，规则、检验与停止条件可复核，开发期只查质量和配对，合成测试覆盖计价和报告，验证期读取为零。
-notes: production_effect=none。broker_action=none。需求见 docs/requirements/TRADING-2578_Entry_Timing.md。owner_decision:TRADING-2578:2026-12-16:entry_timing_prereg
+status: IN_PROGRESS
+next_owner: 研究维护者
+next_step: v2.5 补充登记，完成同流程开发期盲态彩排及不可重读、报告恢复测试。验证质量与结果均封存。
+acceptance: 继承 v2.4 两个名额，47 月盲态演练及合成故障测试通过。仅开放开发，质量、复核与结果均为零次。
+notes: production_effect=none。broker_action=none。需求见 docs/requirements/TRADING-2578_Entry_Timing.md。owner_decision:TRADING-2578:2026-12-16:entry_timing_prereg。owner_decision:TRADING-2578:2026-12-16:blind_execution_v25
