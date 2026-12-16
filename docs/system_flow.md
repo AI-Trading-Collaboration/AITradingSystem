@@ -70,6 +70,8 @@ ad hoc 的 SEC PIT 回填/评估与缓存回放。
 
 ## 4. 研究链路
 
+**TRADING-2578 v2.5 质量许可**　[初检记录](requirements/TRADING-2578_Initial_Quality.md)更新下方历史封存状态。评估台 `entry_timing_quality` 仅接收一次质量许可。先核对版本与公开接触记录，再在同一尝试库持久占用首次来源接触，最后整理并锁定输入，调用原版质量分支。任何失败都不得重开。输出只含整体覆盖计数和质量结论。未开放复核、结果、恢复或任何线上操作。
+
 **TRADING-2578 v2.5 盲态执行**　[执行附件](requirements/TRADING-2578_Entry_Timing_v25.md)继承原试验和权重。评估台 `entry-timing-execute rehearse` 只接受固定的开发期输入。核对资格与交易状态，重建完整开发期及末 47 月，生成并检查报告后仅返回技术摘要。真实质量初检、条件复核、结果计算和归档恢复都先查授权，当前均封存。独立阶段的尝试先于数据访问落库，报告先归档再交付，恢复不计算。不访问生产、券商或日报。
 
 **TRADING-2578 课题 A 执行前检查**　[共用登记册](../research/_ai_chain_relations/prereg.yaml)和 `entry_timing_development_v24` 限定研究范围。评估台 `entry-timing-check` 从标准输入接收固定的匿名开发期排程，先查指纹、版本、日历、重复和覆盖，再核对 A2 权重与六组匹配，只打印汇总。失败时停止。计价和 M2 判定只用合成测试，验证期封存。该检查不产生策略运行记录，不接日报、生产和交易。见[执行约定](requirements/TRADING-2578_Entry_Timing.md)。

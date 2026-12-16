@@ -1079,3 +1079,27 @@ execution_supplements:
     grants: {quality: null, repair: null, result: null, recover: null}
     precheck_output: [质量, 日历月, 完整非空月, 真空月, 缺资料月, 候选, 证券, 提前退出, 退市, 并购, 无原股报价日次, 未核清]
     stop: "缺证据、超限、版本不符或执行中断即停止。结果完整归档后只准原样恢复。"
+
+# 授权附件独立于 v2.5 封存快照。原试验计数、程序和协议摘要不变。
+execution_authorizations:
+  - family: sp500-recovery-signal
+    task: TRADING-2578
+    decision: owner_decision:TRADING-2578:2026-12-17:initial_quality_only
+    registered: "2026-12-17"
+    requirement: docs/requirements/TRADING-2578_Initial_Quality.md
+    stage: quality
+    granted: {quality: 1, repair: 0, result: 0, recover: 0}
+    epoch: TRADING-2578/v2.5/initial
+    trials: [A-MA50, A-MA200]
+    new_trials: 0
+    owner: research_governance
+    rationale: "仅核实验证期资料是否完整。始于首次接触源文件之前，中断也消耗。"
+    intended_effect: "保留原判据，限一次汇总，禁止任何表现计算。"
+    validation_evidence: "合成时钟和故障测试，受控尝试库独立记账。"
+    review_condition: "任何后续阶段必须另行批准。"
+    record: e39ae042acaaa8acfb1981e1b544b6063be5dbb8e35c6d5784db86e31255b64c
+    protocol: a56764181bec665e97ccc43f427c3757065d6656173a8340558a1d7a14ac229f
+    reference: f414e24456b1e5c0be2a0fb9dbdac08211f5988661cbd60714a1804efafc7a12
+    code: 1e0cbc7eb6df385f4520a34d2c2c3385f5f31ced30ac240d16c664e889f00818
+    source_set: a54d1f6ea79ba12da9e58742b6d55c232b3742d1508a4ed1bb9240b2b3341884
+    intake: d6d7cfa65b84ec0b86c4b0677727a4e2c02cf356c2547ae26351d2af973b58a2
