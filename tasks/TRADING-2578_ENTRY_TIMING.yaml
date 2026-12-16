@@ -1,0 +1,9 @@
+schema_version: task.v1
+id: TRADING-2578_ENTRY_TIMING
+area: 研究 / 转强信号配对检验
+priority: P1
+status: BASELINE_DONE
+next_owner: 研究授权方
+next_step: 登记与执行前验收完毕。验证期封存，是否授权一次读取另行决定，现阶段不得读取。
+acceptance: 两条均线计入共用登记册，规则、检验与停止条件可复核，开发期只查质量和配对，合成测试覆盖计价和报告，验证期读取为零。
+notes: production_effect=none。broker_action=none。需求见 docs/requirements/TRADING-2578_Entry_Timing.md。owner_decision:TRADING-2578:2026-12-16:entry_timing_prereg

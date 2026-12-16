@@ -70,6 +70,8 @@ ad hoc 的 SEC PIT 回填/评估与缓存回放。
 
 ## 4. 研究链路
 
+**TRADING-2578 课题 A 执行前检查**　[共用登记册](../research/_ai_chain_relations/prereg.yaml)和 `entry_timing_development_v24` 限定研究范围。评估台 `entry-timing-check` 从标准输入接收固定的匿名开发期排程，先查指纹、版本、日历、重复和覆盖，再核对 A2 权重与六组匹配，只打印汇总。失败时停止。计价和 M2 判定只用合成测试，验证期封存。该检查不产生策略运行记录，不接日报、生产和交易。见[执行约定](requirements/TRADING-2578_Entry_Timing.md)。
+
 研究只走评估台（TRADING-2565），按 TRADING-2567 的问题和窗口进行；入口说明在 `research/README.md`。
 
 信号筛选的数据入口（TRADING-2565 S4a）：`research_data.signal_sources` 下载 FRED 日度序列和 Ken French 数据成本机快照，`research_bench.sources.known_at` 按发布滞后对齐；来源列在 `config/research/research_screen.yaml`。月度来源（TRADING-2565-37 起）是 FRED 的月度序列、Shiller 的月度股市数据和 Manela 的新闻波动 NVIX（TRADING-2565-91，`owner_decision:TRADING-2565:2026-10-29:print_only_tables_nvix`：作者网站的 .xlsx 工作簿用标准库读 NVIX 一列，1889-07 到 2016-03，已停更，只进本机快照），每条来源一列、日期是月初，按 `research_bench.sources.monthly_known_at` 对齐。

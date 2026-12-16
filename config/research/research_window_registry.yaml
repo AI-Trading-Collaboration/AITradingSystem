@@ -481,6 +481,27 @@ windows:
       - historical_conclusions_grade_b_at_most_grade_a_only_from_forward_records
       - fmp_adjusted_close_not_the_reference_readings_yahoo_panel
       - fund_json_is_the_owners_export_for_step_1_only
+  entry_timing_development_v24:
+    start: 1996-01-31
+    end: 2020-12-01
+    requested_start: 1996-01-31
+    actual_start: 1996-01-31
+    actual_portfolio_start: 1996-01-31
+    role: sensitivity
+    question_types: []
+    assets: [SP500_historical_members, SPY, RF]
+    exact_or_proxy: proxy
+    data_quality_contract: entry_timing_fixed_development_digest_v24
+    data_source: anonymized_development_schedule
+    data_spec: research/_ai_chain_relations/prereg.yaml
+    read_policy: frozen_development_schedule_only
+    allowed_usage: [development_matching_audit]
+    blocked_usage: [signal_development, parameter_selection, validation_read, trial_or_screen,
+                    promotion_evidence, production, paper_shadow, broker_order]
+    caveats:
+      - selected_months_through_may_2020_only
+      - previously_seen_history_no_strategy_outcomes
+      - no_default_research_window_or_validation_permission
 safety_boundary:
   research_only: true
   actual_path_required: true

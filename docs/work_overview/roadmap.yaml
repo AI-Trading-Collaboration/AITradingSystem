@@ -2,7 +2,7 @@
 # 发布一张卡的改动时，在同一个提交里改它支撑的里程碑（勾掉就把 state 改成 done、date 写完成那天），并把 updated 改成当天；
 # 新开一张卡就把它挂到一个里程碑下，并在 cards 里给它一个中文名。加段、改段、改目标要 Baker 同意。
 schema_version: work_roadmap.v1
-updated: "2026-12-11"
+updated: "2026-12-16"
 # 卡的中文名：页面上只写中文名，卡号放在细节里。
 cards:
   TRADING-2567: QQQ 研究计划
@@ -17,6 +17,7 @@ cards:
   TRADING-2574_QQQ_OPTION_CONVEXITY_PROXY: QQQ 期权正凸性代理（开发诊断）
   TRADING-2575_QQQ_MULTI_ASSET_DIVERSIFICATION: QQQ 多资产低相关分散提夏普（开发诊断）
   TRADING-2577_AI_CHAIN_RELATIONS: AI 产业链关系检验
+  TRADING-2578_ENTRY_TIMING: 转强信号配对检验登记
   GOV-008_RESEARCH_FIRST_GOVERNANCE_REFACTOR: 研究优先的治理迁移
   GOV-009: 旧研究清点和清理
   OPS-082_DETERMINISTIC_WINDOWS_SCHEDULER: 日报计划任务
@@ -257,6 +258,11 @@ lines:
             date: "2026-12-14"
             note: Baker 12-11 交来需求说明，17:01 JST 选「开,登记进公开仓库」；-00 登记，-01 数据入口和登记册（C 区，approve.ps1 一次），电脑上采集和检查各一次，-02 分析模块，check、run 各一次，第 1 步差在规则 8 的秩相关；Baker 12-14 选「查并列再跑2、3步」，-03 试遍同日并列的排法，check、run 再各一次，三步都重现，判定和 v0 的 43 条相同；-04 记录在 research/_ai_chain_relations/batch1-results.md；都是看过的历史，结论最高 B 级
             cards: [TRADING-2577_AI_CHAIN_RELATIONS]
+          - text: 课题 A 在产业链共用登记册冻结两项转强信号定义，完成开发期匹配演练和合成测试
+            state: done
+            date: "2026-12-16"
+            note: 仅完成登记和执行前检查。验证期仍封存，是否读取另行决定。
+            cards: [TRADING-2578_ENTRY_TIMING]
           - text: 第 8 期续期卡
             state: todo
             date: "2026-12-25"

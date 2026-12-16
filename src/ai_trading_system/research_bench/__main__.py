@@ -76,6 +76,21 @@ def main() -> None:
     """研究评估台。"""
 
 
+@app.command("entry-timing-check")
+def entry_timing_check() -> None:
+    """TRADING-2578。标准输入仅接受固定的开发期排程，输出质量与匹配汇总。"""
+    import sys
+
+    from ai_trading_system.research_bench.entry_timing import audit
+
+    try:
+        summary = audit(sys.stdin.buffer)
+    except (ValueError, KeyError, TypeError, OSError, IndexError, ArithmeticError):
+        typer.echo("课题 A 检查失败，登记、窗口或开发期排程不符。已停止。", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
 @app.command("benchmarks")
 def benchmarks_command(
     snapshot: Annotated[str, typer.Option(help="长历史快照 ID，默认 LATEST。")] = "",
