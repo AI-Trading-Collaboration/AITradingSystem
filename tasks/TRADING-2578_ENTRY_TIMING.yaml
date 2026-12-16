@@ -2,8 +2,8 @@ schema_version: task.v1
 id: TRADING-2578_ENTRY_TIMING
 area: 研究 / 转强信号配对检验
 priority: P1
-status: IN_PROGRESS
-next_owner: 研究执行
-next_step: 门禁发布后在原研究工作区核对冻结提交及同一账本，仅执行一次正式结果读取，随后关闭。
-acceptance: 冻结提交、程序、登记和输入均不更换。两条同读，异常共同停止，报告按登记次序归档。不得重跑。
+status: DONE
+next_owner: 研究负责人
+next_step: 正式读取已用尽，不得重新执行。受控报告留待人工审阅，无后续执行授权。
+acceptance: 核验原提交、登记、程序、输入及指纹。两项共同一次，密封报告与原库校验一致，接触和试验计数已归档。
 notes: production_effect=none。broker_action=none。接触记录与试验轨迹续记见 docs/requirements/TRADING-2578_Initial_Quality.md。owner_decision:TRADING-2578:2026-12-17:initial_quality_only。owner_decision:TRADING-2578:2026-12-17:stop_v25_assess_only 仅限停止与评估。owner_decision:TRADING-2578:2026-12-17:three_way_hit_v26 见 docs/requirements/TRADING-2578_Entry_Timing_v26.md。owner_decision:TRADING-2578:2026-12-17:repair_quality_v26 见 docs/requirements/TRADING-2578_Repair_Quality.md。owner_decision:TRADING-2578:2026-12-17:single_result_v26 见 docs/requirements/TRADING-2578_Result.md。
