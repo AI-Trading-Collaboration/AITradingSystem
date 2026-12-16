@@ -2,8 +2,8 @@ schema_version: task.v1
 id: TRADING-2578_ENTRY_TIMING
 area: 研究 / 转强信号配对检验
 priority: P1
-status: IN_PROGRESS
-next_owner: 研究工程
-next_step: 冻结原缺口的修复输入、来源和指纹，执行一次独立质量复核。任何正式结果仍须另批。
-acceptance: 全部原缺口按登记原文处理、完整非空月达到原下限且无新未核清。仅输出原质量字段，不合格停止，不再修复。
+status: BASELINE_DONE
+next_owner: 研究负责人
+next_step: 不再修复。任何正式计算须先满足已登记的全部条件并另获授权。
+acceptance: 一次独立质量复核已执行并关闭。原包、修复包和同一尝试库的回执已核对。仅归档白名单汇总，正式结果仍为零次。
 notes: production_effect=none。broker_action=none。接触记录与试验轨迹续记见 docs/requirements/TRADING-2578_Initial_Quality.md。owner_decision:TRADING-2578:2026-12-17:initial_quality_only。owner_decision:TRADING-2578:2026-12-17:stop_v25_assess_only 仅限停止与评估。owner_decision:TRADING-2578:2026-12-17:three_way_hit_v26 见 docs/requirements/TRADING-2578_Entry_Timing_v26.md。owner_decision:TRADING-2578:2026-12-17:repair_quality_v26 见 docs/requirements/TRADING-2578_Repair_Quality.md。

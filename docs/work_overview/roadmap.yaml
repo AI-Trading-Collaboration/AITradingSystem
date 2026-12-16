@@ -279,9 +279,9 @@ lines:
             note: 开发期原可判路径无变化，固定模拟复算一致。任何路径不明则全题停止，修复复核和正式结果均封存。
             cards: [TRADING-2578_ENTRY_TIMING]
           - text: 课题 A 按 v2.6 完成一次修复质量复核
-            state: todo
+            state: done
             date: "2026-12-17"
-            note: 先冻结输入、来源和凭证，限原缺口。仅核资料，不作任何触线判定。
+            note: 唯一复核机会已使用，原包和接触记录保留。未执行正式结果计算。
             cards: [TRADING-2578_ENTRY_TIMING]
           - text: 第 8 期续期卡
             state: todo
