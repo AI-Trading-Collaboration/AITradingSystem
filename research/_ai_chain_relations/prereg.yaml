@@ -1362,3 +1362,33 @@ sizing_quality_closure:
   total_after: {seen: 55, reserved: 3, counted: 58}
   production_effect: none
   broker_action: none
+
+# C-R2 原定义单次结果授权。仅附描述项，不增加判定路径。次数按关闭记录结转。
+sizing_result_authorization:
+  task: TRADING-2580
+  version: "0.1"
+  registered: "2026-12-17"
+  owner: research_governance
+  decision: owner_decision:TRADING-2580:2026-12-17:c_v01_single_result
+  requirement: docs/requirements/TRADING-2580_Result.md
+  terms_sha256: 9934e17756264124e550230d644dd91a8bfb729e0cf27d1e47d6ed6f9005e867
+  rationale: "按唯一合格的既有初检执行 C-R2 原定义。"
+  intended_effect: "一次完整报告。S0 满仓、S3 月内全部排列期望只报水平，不做其他检验。"
+  validation_evidence: "固定版本和原归档校验、原函数合成对照、异常与单次故障验收。"
+  review_condition: "启动即耗尽。无恢复、修复、重开、改规则或前瞻确认。"
+  stage: result
+  trial: C-R2
+  attempt: C-R2/result/1
+  new_trials: 0
+  reopened_rounds: 0
+  granted: {quality: 0, repair: 0, result: 1, recover: 0, forward: 0}
+  frozen_commit: 7baddf42fd8332010203699ac159b4698aceda0b
+  prior_ledger_sha256: c2870dae25f1d29a7d2588e022f37c38e2fafb0cb4c66bce6cf7b9a3fd8d1970
+  quality_closure: 03278e182a4b8a7ff2f78f89a8859b6c4aae13525b078fd554510ce7d7c3b364
+  window_id: volatility_sizing_result_v01
+  policy_sha256: e4f984c5e8bf7c91cb20d5e0e1c91f4ee8b79c08b192053b327a76c07c4fc104
+  reference: f414e24456b1e5c0be2a0fb9dbdac08211f5988661cbd60714a1804efafc7a12
+  code: baff7e87c8e048cf12adaba6075b000a053810cf1f7cfd30455396a35738b6a6
+  entry: 86174bbeb7c30342a54791de18f166f318865365056b2566bace497db85db37b
+  blank: 66efb66fe2c979e5b70ca61dd2f728c3c92790bffa45485109a69ff9c59a71c0
+  token: ac6126c7d29491ccfa90da3f3b7f24a07ff8215f7a2ff0b5728412ab44265e31

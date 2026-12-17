@@ -570,6 +570,28 @@ windows:
       - selection_1996_01_through_2020_05_final_settlement_2020_12_01
       - no_2021_2024_input_or_extension
       - coverage_only_no_outcome_or_evidence_upgrade
+  # TRADING-2580。C-R2 原冻结包的单次正式报告。初检与登记窗口的读权不变。
+  volatility_sizing_result_v01:
+    start: 1996-01-31
+    end: 2020-12-01
+    requested_start: 1996-01-31
+    actual_start: 1996-01-31
+    actual_portfolio_start: 1996-01-31
+    role: sensitivity
+    question_types: []
+    assets: [SP500_historical_members, RF]
+    exact_or_proxy: proxy
+    data_quality_contract: sizing_r2_frozen_history_v01
+    data_source: anonymous_offline_development_panel
+    data_spec: research/_ai_chain_relations/prereg.yaml
+    read_policy: once_bound_to_passed_initial_quality_and_original_attempts
+    allowed_usage: [single_C_R2_historical_report]
+    blocked_usage: [repair, repeat, validation_read, forward_confirmation, parameter_selection,
+                    trial_or_screen, promotion_evidence, production, paper_shadow, broker_order]
+    caveats:
+      - selection_1996_01_through_2020_05_final_settlement_2020_12_01
+      - no_2021_2024_input_or_extension
+      - prior_exploration_grade_b_at_most_s0_s3_descriptive_only
 safety_boundary:
   research_only: true
   actual_path_required: true

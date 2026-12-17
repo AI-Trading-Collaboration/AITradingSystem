@@ -305,6 +305,11 @@ lines:
             date: "2026-12-17"
             note: 先冻结质量及正式结论的解释。初检已占用并关闭。未计算任何策略表现，后续阶段无授权。
             cards: [TRADING-2580_VOL_SIZING]
+          - text: 课题 C 一次历史读取和受控报告
+            state: todo
+            date: "2026-12-17"
+            note: 绑定原通过版本，主检验唯一。异常含提前退出计价，S0 与 S3 只作说明。
+            cards: [TRADING-2580_VOL_SIZING]
           - text: 第 8 期续期卡
             state: todo
             date: "2026-12-25"
