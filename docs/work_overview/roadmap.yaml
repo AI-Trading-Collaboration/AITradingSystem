@@ -19,6 +19,7 @@ cards:
   TRADING-2577_AI_CHAIN_RELATIONS: AI 产业链关系检验
   TRADING-2578_ENTRY_TIMING: 转强信号配对检验登记
   TRADING-2579_R_FORWARD: 月末趋势与半年损失复验
+  TRADING-2580_VOL_SIZING: 同月等平均仓位的波动率定仓
   GOV-008_RESEARCH_FIRST_GOVERNANCE_REFACTOR: 研究优先的治理迁移
   GOV-009: 旧研究清点和清理
   OPS-082_DETERMINISTIC_WINDOWS_SCHEDULER: 日报计划任务
@@ -294,6 +295,11 @@ lines:
             date: "2026-12-17"
             note: 共用登记册预留两项，独立采集器通过全池实采和补抓演练。首月仅留资料和价格分组，结果读取均为零。
             cards: [TRADING-2579_R_FORWARD]
+          - text: 课题 C 固定 R2 历史定义并隔离单次读取
+            state: done
+            date: "2026-12-17"
+            note: v0.1 预留一项，披露已见信息，完成模拟记录核验与合成验收。初检、复核、结果和前瞻均待另批。
+            cards: [TRADING-2580_VOL_SIZING]
           - text: 第 8 期续期卡
             state: todo
             date: "2026-12-25"

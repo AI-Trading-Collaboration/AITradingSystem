@@ -1232,3 +1232,82 @@ forward_reservations:
   grants: {capture: true, acceptance: true, outcomes: false, reopen: false, new_comparisons: false}
   reopened_rounds: 0
   max_reopens_with_new_approval: 1
+
+# 同月配对的一项历史预留。旧记录为各自时点的快照，不回写，按本次结转计数。
+sizing_reservation:
+  task: TRADING-2580
+  registered: "2026-12-17"
+  owner: research_governance
+  version: "0.1"
+  status: registered_sealed
+  owner_decision: owner_decision:TRADING-2580:2026-12-17:register_c_r2_v01
+  requirement: docs/requirements/TRADING-2580_Volatility_Sizing.md
+  rules_sha256: c692e2c9ae38a83823ed3d7796a8edf388f49c5d733ec98694f68a613a3ba49c
+  previous_ledger_sha256: 861d18aeb00d222755d85b535a6d0763edf0c03ab44aacab71c58f3a74fe07e8
+  rationale: "拆开平均少持有与同月按事前波动率分配仓位。只研究单笔计划本金。"
+  intended_effect: "固定 R2 一项，联合考察超额损失改善及半年收益非劣。证据至多 B 级。"
+  validation_evidence: "两阶段合成模拟及单次尝试、白名单和修复上限测试。未取得正式结果。"
+  review_condition: "各阶段单独批准。失败不换定义或窗口。前瞻确认需新预算。"
+  total_before: {seen: 55, reserved: 2, counted: 57}
+  total_after: {seen: 55, reserved: 3, counted: 58}
+  trials:
+    - {id: C-R2, family: sp500-volatility-sizing, limit: 1, seen: false, state: reserved, sample: R2_strong_down, primary: S1_minus_S2_excess_loss_pp}
+  prior_information:
+    exploration: "2026-12-16 信号冲突研究已分析同段的波动率与回撤、最大浮亏和损失线。已见 A 的解释性缩仓比较。"
+    seen_design: [S1_levels, paired_errors, dependence, planning_lengths, weight_distance, synthetic_checks]
+    S1_pct:
+      R2: {excess_loss: 2.8542, net_return: 3.1747}
+      R1: {excess_loss: 3.2635, net_return: 3.6782}
+    paired_means_disclosed: false
+  window:
+    id: volatility_sizing_history_v01
+    policy_sha256: 77b0aa12d07b5828b9c0ec4699953e812c360f739d311892a6d0f784023d0d58
+    kind: historical_proxy
+    evidence_cap: B
+    selection: ["1996-01", "2020-05"]
+    first: "1996-01-31"
+    last: "2020-05-29"
+    last_valuation: "2020-12-01"
+    excluded: ["2021-01", "2024-12"]
+    months: 293
+    nonempty: 291
+    candidates: 3614
+    format: entry_panel.2.5
+    input_bytes: 40243730
+    input_sha256: f414e24456b1e5c0be2a0fb9dbdac08211f5988661cbd60714a1804efafc7a12
+  parameters:
+    fundamental_pct_min: 0.70
+    negative_momentum_pct_max: 0.30
+    ma_days: 200
+    sigma_days: 60
+    ddof: 1
+    cap: 1.0
+    numerator: full_eligible_median
+    S1: final_candidates_mean_S2
+    entry_lag: 1
+    horizon_months: 6
+    cost_bp: 5
+    loss: 0.20
+    unknown: common_mark_or_zero_min_each_paired_endpoint
+    C6_pp: 0.25
+    C7_pp: 0.50
+    circular_blocks: [6, 12, 24]
+    critical: 2.29
+    pass: "mean_G >= C6_pp and mean_G - critical * max_SE_G > 0 and mean_D - critical * max_SE_D > -C7_pp"
+  simulation:
+    directory: docs/requirements/TRADING-2580_v01
+    cal_sha256: b4d2a254618f17cd54a2b3fcd712c96f63f0dd4906555f2d58828c4e609adb66
+    audit_sha256: db8f39ac32dd733238d105ed76f7adfab2c4c9639551118431a62e36d11d8ddf
+    lengths: [47, 72, 81, 86, 96, 120, 144, 180, 216, 240, 293]
+    scenarios: 20
+    calibration: {seed: 31765121, draws: 50000, quantile: 0.96, minimum: 1.65}
+    audit: {seed: 31765189, draws: 100000, bounds: 682, alpha: 0.05, max_size: 0.05, min_power: 0.80}
+    historical_n: {worst_size: 0.04050, upper: 0.043279, min_base_power: 0.97674, lower: 0.974599, min_stress_power: 0.23982}
+  precheck_output: [质量, 日历月, 完整非空月, 真空月, 缺资料月, 候选, 证券, 提前退出, 退市, 并购, 无原股报价日次, 未核清]
+  limits: {quality: 1, repair: 1, result: 1}
+  reads: {quality: 0, repair: 0, result: 0}
+  grants: {quality: null, repair: null, result: null, recover: null, forward: null}
+  forward_trials: 0
+  reopened_rounds: 0
+  production_effect: none
+  broker_action: none

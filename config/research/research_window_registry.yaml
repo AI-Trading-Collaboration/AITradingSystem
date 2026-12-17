@@ -523,6 +523,30 @@ windows:
       - overlapping_last_47_development_months_for_engineering_only
       - no_quality_or_result_access_to_validation
       - no_outcome_export
+  # TRADING-2580。单独登记的历史代理窗口，读权保持关闭，不能借用 A 的权限。
+  volatility_sizing_history_v01:
+    start: 1996-01-31
+    end: 2020-12-01
+    requested_start: 1996-01-31
+    actual_start: 1996-01-31
+    actual_portfolio_start: 1996-01-31
+    role: sensitivity
+    question_types: []
+    assets: [SP500_historical_members, RF]
+    exact_or_proxy: proxy
+    data_quality_contract: sizing_r2_frozen_history_v01
+    data_source: anonymous_offline_development_panel
+    data_spec: research/_ai_chain_relations/prereg.yaml
+    read_policy: registered_sealed_pending_separate_authorizations
+    allowed_usage: [synthetic_acceptance_only]
+    blocked_usage: [real_precheck, repair, outcome_read, validation_read, forward_confirmation,
+                    parameter_selection, trial_or_screen, promotion_evidence, production,
+                    paper_shadow, broker_order]
+    caveats:
+      - selection_1996_01_through_2020_05_final_settlement_2020_12_01
+      - previously_explored_volatility_and_drawdowns_grade_b_at_most
+      - s1_levels_and_precision_seen_before_registration
+      - no_2021_2024_input_or_extension
 safety_boundary:
   research_only: true
   actual_path_required: true
