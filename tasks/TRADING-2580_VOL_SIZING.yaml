@@ -2,8 +2,8 @@ schema_version: task.v1
 id: TRADING-2580_VOL_SIZING
 area: 研究 / 同月等平均仓位的波动率定仓
 priority: P1
-status: IN_PROGRESS
-next_owner: 研究工程
-next_step: 绑定原提交、合格输入、初检回执与报告空表。合成验收后只在指定研究工作区执行一次并关闭。
+status: DONE
+next_owner: 研究负责人
+next_step: 历史首次观察已完成并关闭，报告和异常仅在本地交付。不重开。前瞻确认未获批准。
 acceptance: C-R2 原判据、唯一尝试、完整异常和退出计价。S0、S3 仅作描述。中断也耗次，无修复、重跑或前瞻。
 notes: owner_decision:TRADING-2580:2026-12-17:c_v01_single_result 见 docs/requirements/TRADING-2580_Result.md。production_effect=none，broker_action=none。

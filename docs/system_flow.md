@@ -70,6 +70,8 @@ ad hoc 的 SEC PIT 回填/评估与缓存回放。
 
 ## 4. 研究链路
 
+**TRADING-2580　正式读取已关闭**　[执行记录](requirements/TRADING-2580_Result.md)与共用登记册 `sizing_result_closure` 已结转 C-R2。原账本已持久占用唯一结果机会。关闭标记在核对来源和接触资料前生效。下方许可均属历史记录，无再读、重跑或前瞻授权。
+
 **TRADING-2580　C v0.1 单次历史报告**　[结果授权与空表](requirements/TRADING-2580_Result.md)限已通过初检的同一历史输入。评估台 `volatility_sizing_result` 从已发布版本核验本次授权，研究工作区保留初检提交、程序和原账本。先持久占位再接触原件。按原算法评估 S2 与 S1，一份密封报告含异常处置和 S0、S3 描述附注。结果不入公共仓库。中断也耗次，前瞻、生产和交易继续关闭。
 
 **TRADING-2580　初检已关闭**　[执行记录](requirements/TRADING-2580_Initial_Quality.md)与共用登记册 `sizing_quality_closure` 记录首次接触已用尽。下方阶段许可仅为历史记录，公开关闭标志在校验本地凭据和读取输入前生效。正式结果和前瞻仍封存。

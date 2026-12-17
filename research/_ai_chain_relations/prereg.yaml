@@ -1392,3 +1392,29 @@ sizing_result_authorization:
   entry: 86174bbeb7c30342a54791de18f166f318865365056b2566bace497db85db37b
   blank: 66efb66fe2c979e5b70ca61dd2f728c3c92790bffa45485109a69ff9c59a71c0
   token: ac6126c7d29491ccfa90da3f3b7f24a07ff8215f7a2ff0b5728412ab44265e31
+
+# C-R2 已正式观察一次。以下为累计接触快照，覆盖之前的静态预留状态。
+sizing_result_closure:
+  task: TRADING-2580
+  version: "0.1"
+  registered: "2026-12-17"
+  decision: owner_decision:TRADING-2580:2026-12-17:c_v01_single_result
+  requirement: docs/requirements/TRADING-2580_Result.md
+  attempt: C-R2/result/1
+  trial: C-R2
+  state: observed
+  status: consumed_closed
+  frozen_commit: 7baddf42fd8332010203699ac159b4698aceda0b
+  authority_commit: 9320608e5c89a3dd2c3434afd127095f63c64e29
+  authority_tree: 103053715957f9e5aa8587ae7d843eb1523fda6e
+  authority_ledger_sha256: 96a6889faaaf89c5a9817b2b5eeb787c3039998ffbc81aa750b1d5c68f154e88
+  authorization_sha256: 0fc628bb3a9768b776e89d70ce0b7fadb81c825930d29095d7fd490b0ed3b4cb
+  observed_ids: [C-R2]
+  reads: {quality: 1, repair: 0, result: 1, forward: 0}
+  remaining_grants: {quality: 0, repair: 0, result: 0, recover: 0, forward: 0}
+  new_trials: 0
+  reopened_rounds: 0
+  total_before: {seen: 55, reserved: 3, counted: 58}
+  total_after: {seen: 56, reserved: 2, counted: 58}
+  production_effect: none
+  broker_action: none

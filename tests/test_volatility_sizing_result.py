@@ -12,6 +12,30 @@ from test_volatility_sizing import synthetic
 from ai_trading_system.research_bench import volatility_sizing_result as r
 
 
+def test_result_observed_and_closed_before_access(monkeypatch):
+    b = r.ledger._load(r.BOOK)
+    closed = b["sizing_result_closure"]
+    grant = b["sizing_result_authorization"]
+    text = r.BOOK.read_text("utf8").split("\nsizing_result_closure:\n", 1)[0]
+    assert r.ledger.digest(text.rsplit("\n", 1)[0].encode()) == closed["authority_ledger_sha256"]
+    assert r.single.stamp(grant) == closed["authorization_sha256"] == r.AUTH_SHA
+    assert closed["observed_ids"] == [grant["trial"]] == ["C-R2"]
+    assert closed["reads"] == dict(quality=1, repair=0, result=1, forward=0)
+    assert closed["total_before"] == b["sizing_quality_closure"]["total_after"]
+    assert closed["total_after"] == dict(seen=56, reserved=2, counted=58)
+    assert closed["status"] == "consumed_closed" and not any(closed["remaining_grants"].values())
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        r,
+        "sys",
+        SimpleNamespace(argv=["test"], flags=SimpleNamespace(isolated=1), dont_write_bytecode=True),
+    )
+    monkeypatch.setattr(r, "authorization", lambda: pytest.fail("入口应在接触前关闭"))
+    with pytest.raises(ValueError, match="已关闭"):
+        r.preflight()
+
+
 def test_grant_and_original_fingerprints():
     grant, q, s, closed = r.authorization()
     old = (
