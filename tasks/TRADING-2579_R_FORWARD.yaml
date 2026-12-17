@@ -1,0 +1,9 @@
+schema_version: task.v1
+id: TRADING-2579_R_FORWARD
+area: 研究 / 月末趋势与半年损失前瞻记录
+priority: P1
+status: IN_PROGRESS
+next_owner: 研究执行
+next_step: 登记后用独立在线采集器验收全池和补抓，首月只冻结资料与分组。
+acceptance: 两项各一条，原登记不变。身份、未复权收盘、公司行动及响应指纹可核，缺失不回写，禁止结果和其他试验。
+notes: owner_decision:TRADING-2579:2026-12-17:register_r1_r2_capture 见 docs/requirements/TRADING-2579_R_Forward.md。production_effect=none，broker_action=none。

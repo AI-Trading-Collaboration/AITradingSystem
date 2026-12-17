@@ -18,6 +18,7 @@ cards:
   TRADING-2575_QQQ_MULTI_ASSET_DIVERSIFICATION: QQQ 多资产低相关分散提夏普（开发诊断）
   TRADING-2577_AI_CHAIN_RELATIONS: AI 产业链关系检验
   TRADING-2578_ENTRY_TIMING: 转强信号配对检验登记
+  TRADING-2579_R_FORWARD: 月末趋势与半年损失复验
   GOV-008_RESEARCH_FIRST_GOVERNANCE_REFACTOR: 研究优先的治理迁移
   GOV-009: 旧研究清点和清理
   OPS-082_DETERMINISTIC_WINDOWS_SCHEDULER: 日报计划任务
@@ -288,6 +289,11 @@ lines:
             date: "2026-12-17"
             note: 原两项首次观察，正式结果一次已用尽。受控报告和原账本已核对，不重跑。
             cards: [TRADING-2578_ENTRY_TIMING]
+          - text: R1、R2 前瞻与滞后复核登记及资料采集验收
+            state: todo
+            date: "2026-12-17"
+            note: 首月只采集全池并冻结价格分组，另保留滞后复核所需字段，禁止读取结果。
+            cards: [TRADING-2579_R_FORWARD]
           - text: 第 8 期续期卡
             state: todo
             date: "2026-12-25"

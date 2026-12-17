@@ -1198,3 +1198,37 @@ result_authorizations:
     code: 8907230c2906c7435bc7616d7ba5b2790f3ef8921eb05bb1c718765cfd509803
     seal_sha256: d3c1de6c812377b1de3cc06ef1965b6f516e3a701b0d33c63c07cdaa807f8f63
     request_sha256: c24153c11adc47c32835a288d8e3be12814dcfed3aaadb403edcc71557cea76c
+
+# 独立前瞻定义追加在同一本登记册内。旧封存快照按原字节保留，计数需合并接触记录。
+forward_reservations:
+  task: TRADING-2579
+  registered: "2026-12-17"
+  version: "1.0"
+  owner: research_governance
+  owner_decision: owner_decision:TRADING-2579:2026-12-17:register_r1_r2_capture
+  requirement: docs/requirements/TRADING-2579_R_Forward.md
+  rules_sha256: bbb5febec767453287f953bd2fe704a81baecb63fe9a9de8918f3e8d35b05727
+  rationale: "价格趋势横截面差异来自既有探索，须分开复验价格分组与原基本面条件。"
+  intended_effect: "事前留存全池并冻结月末分组，不计算未来损失和策略表现。"
+  validation_evidence: "原资格与控制定义、两次名义查看设计和历史资料演练，正式执行另行验收。"
+  review_condition: "仅可作质量检查。任何读取、改口径、补试验或重开另行审批。"
+  historical_code_sha256:
+    construction: 5befe5af675bedfac7e7d5b2466498174ad134efe4fafafafb2831c603ca15ed
+    paths: 57d4d45eb712a66c5f9f27f923e7465c8dc8cba0d1aec12bbab5948c0f4ceaf4
+    audit: 6f82ad074e4793777dce3867ae26f83fed8507384aba0f5742d1f2b2c59d8b6f
+  prior_observation: {ids: [A-MA50, A-MA200], receipt: 50d615306cf0f6ebb86e41024110d8f14f8063eb}
+  total_after: {seen: 55, reserved: 2, counted: 57}
+  trials:
+    - {id: R1, family: sp500-price-risk, limit: 1, seen: false, state: reserved, primary: raw_down_minus_up_pp, sample: price_only}
+    - {id: R2, family: sp500-fundamental-risk, limit: 1, seen: false, state: reserved, primary: adjusted_down_minus_up_pp, sample: original_usable_osap_delayed}
+  first_selection: "2026-12"
+  parameters: {momentum_tail: 0.30, positive_rank: 0.70, strength: 0.70, ma_days: 200, lookback_months: 12, skip_months: 1, min_traded: 0.98, max_confirmed_halt_fill: 20, loss: 0.20, horizon_months: 6, initial_cost_bp: 0, hac_lags: 12}
+  freeze_before_next_open_et: "09:25"
+  late_quote_sessions: 3
+  looks:
+    - {position: 36, month: "2029-11", min_valid: 30, nominal_two_sided: 0.005}
+    - {position: 72, month: "2032-11", min_valid: 60, nominal_two_sided: 0.04807744027076548}
+  outcome_reads: {R1: 0, R2: 0}
+  grants: {capture: true, acceptance: true, outcomes: false, reopen: false, new_comparisons: false}
+  reopened_rounds: 0
+  max_reopens_with_new_approval: 1
