@@ -7,6 +7,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from ai_trading_system.paths import join_root
+
 from . import entry_timing as ledger
 from . import entry_timing_execution as single
 from . import entry_timing_math as marks
@@ -59,12 +61,12 @@ def contract() -> Doc:
     win = c["window"]
     window = ledger._load(ledger.WINDOWS)["windows"][win["id"]]
     need(single.stamp(window) == win["policy_sha256"], "窗口授权漂移")
-    text = (ledger.PROJECT_ROOT / c["requirement"]).read_text("utf8")
+    text = join_root(ledger.PROJECT_ROOT, c["requirement"]).read_text("utf8")
     fixed = text.split("## 七　", 1)[0].rstrip() + "\n"
     need(ledger.digest(fixed.encode()) == c["rules_sha256"], "协议指纹")
     sim = c["simulation"]
     for name in ("cal", "audit"):
-        path = ledger.PROJECT_ROOT / sim["directory"] / (name + ".csv")
+        path = join_root(ledger.PROJECT_ROOT, sim["directory"]) / (name + ".csv")
         need(ledger.digest(path.read_text("utf8").encode()) == sim[name + "_sha256"], "模拟指纹")
     return c
 
