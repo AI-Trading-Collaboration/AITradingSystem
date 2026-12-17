@@ -1341,3 +1341,24 @@ sizing_quality_authorization:
   code: baff7e87c8e048cf12adaba6075b000a053810cf1f7cfd30455396a35738b6a6
   intake: 19de972ece1cb7e6278d41992301828038f58eb3082a3f71347fcb3d4cf17857
   binding: 0f470aac50b8c06ae50fa3e287913f80ec293971b219aa394d83f4feb4cf75ca
+
+# 初检接触记录。原许可已经用尽，不在公开仓库保存覆盖明细。
+sizing_quality_closure:
+  task: TRADING-2580
+  version: "0.1"
+  registered: "2026-12-17"
+  decision: owner_decision:TRADING-2580:2026-12-17:c_v01_initial_quality_only
+  trial: C-R2
+  stage: quality
+  status: consumed_closed
+  execution_commit: 7baddf42fd8332010203699ac159b4698aceda0b
+  execution_tree: a3c074254ca81fbf98b99fce3f7537c8adabb91c
+  execution_ledger_sha256: dcd470ad0c3b5474b22a1b02e772b88fabc9575fae98572800994e1042ced6d8
+  authorization_sha256: 55a575d703183b0121b1f62c2b5af9f7e4a0e78ab233d347007356fab88c6f86
+  record: 01b913ee1f97c668331992b58ed1141eef657ae3d76f90ba3330c99ff88aacb6
+  reads: {quality: 1, repair: 0, result: 0, forward: 0}
+  remaining_grants: {quality: 0, repair: 0, result: 0, recover: 0, forward: 0}
+  new_trials: 0
+  total_after: {seen: 55, reserved: 3, counted: 58}
+  production_effect: none
+  broker_action: none

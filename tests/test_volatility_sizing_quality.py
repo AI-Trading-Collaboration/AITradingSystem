@@ -13,6 +13,23 @@ from test_volatility_sizing import synthetic
 from ai_trading_system.research_bench import volatility_sizing_quality as q
 
 
+def test_public_closure_supersedes_spent_grant():
+    grant, spec = q.approved()
+    closed = q.ledger._load(q.ledger.BOOK)["sizing_quality_closure"]
+    original = q.ledger.BOOK.read_text("utf8").split("\nsizing_quality_closure:\n", 1)[0]
+    assert (
+        q.ledger.digest(original.rsplit("\n", 1)[0].encode()) == closed["execution_ledger_sha256"]
+    )
+    assert closed["execution_commit"] == "7baddf42fd8332010203699ac159b4698aceda0b"
+    assert closed["authorization_sha256"] == q.single.stamp(grant)
+    assert closed["record"] == q.study.SEALED and closed["status"] == "consumed_closed"
+    assert closed["reads"] == dict(quality=1, repair=0, result=0, forward=0)
+    assert closed["remaining_grants"] == dict(quality=0, repair=0, result=0, recover=0, forward=0)
+    assert not closed["new_trials"] and closed["total_after"] == spec["total_after"]
+    with pytest.raises(ValueError, match="已关闭"):
+        q.active()
+
+
 def test_grant_is_stage_only_and_preserves_snapshot(monkeypatch):
     grant, spec = q.approved()
     assert spec["limits"] == dict(quality=1, repair=1, result=1)
