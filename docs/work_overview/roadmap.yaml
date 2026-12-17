@@ -290,9 +290,9 @@ lines:
             note: 原两项首次观察，正式结果一次已用尽。受控报告和原账本已核对，不重跑。
             cards: [TRADING-2578_ENTRY_TIMING]
           - text: R1、R2 前瞻与滞后复核登记及资料采集验收
-            state: todo
+            state: done
             date: "2026-12-17"
-            note: 首月只采集全池并冻结价格分组，另保留滞后复核所需字段，禁止读取结果。
+            note: 共用登记册预留两项，独立采集器通过全池实采和补抓演练。首月仅留资料和价格分组，结果读取均为零。
             cards: [TRADING-2579_R_FORWARD]
           - text: 第 8 期续期卡
             state: todo
