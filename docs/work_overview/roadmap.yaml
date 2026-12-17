@@ -300,6 +300,11 @@ lines:
             date: "2026-12-17"
             note: v0.1 预留一项，披露已见信息，完成模拟记录核验与合成验收。初检、复核、结果和前瞻均待另批。
             cards: [TRADING-2580_VOL_SIZING]
+          - text: 课题 C 执行前验收与一次白名单质量初检
+            state: todo
+            date: "2026-12-17"
+            note: 先写定质量和正式检验的解释边界，再核对冻结资料及覆盖。禁止计算策略表现。
+            cards: [TRADING-2580_VOL_SIZING]
           - text: 第 8 期续期卡
             state: todo
             date: "2026-12-25"

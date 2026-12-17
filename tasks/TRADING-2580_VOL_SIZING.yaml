@@ -2,8 +2,8 @@ schema_version: task.v1
 id: TRADING-2580_VOL_SIZING
 area: 研究 / 同月等平均仓位的波动率定仓
 priority: P1
-status: DONE
-next_owner: 研究负责人
-next_step: 登记与合成验收完成。若继续，先单独决定是否授权白名单质量初检。修复复核、正式结果和前瞻确认均未获批。
-acceptance: 仅 R2 历史一项，披露探索和盲算。资格、白名单、修复和单次读取保护通过合成测试，真实接触为零。
-notes: owner_decision:TRADING-2580:2026-12-17:register_c_r2_v01 见 docs/requirements/TRADING-2580_Volatility_Sizing.md。production_effect=none，broker_action=none。
+status: IN_PROGRESS
+next_owner: 研究工程
+next_step: 先冻结质量与正式判定含义，验收 v0.1 独立入口。在指定研究工作区仅做一次白名单初检，归档后停止。
+acceptance: C-R2 一个预留定义不变。占用先于读入，只交付质量和覆盖计数。禁止修复、结果、前瞻和交易。
+notes: owner_decision:TRADING-2580:2026-12-17:c_v01_initial_quality_only 见 docs/requirements/TRADING-2580_Initial_Quality.md。production_effect=none，broker_action=none。

@@ -547,6 +547,29 @@ windows:
       - previously_explored_volatility_and_drawdowns_grade_b_at_most
       - s1_levels_and_precision_seen_before_registration
       - no_2021_2024_input_or_extension
+  # TRADING-2580 v0.1 附件。原历史登记保持封存，另限一次输入质量核验。
+  volatility_sizing_quality_v01:
+    start: 1996-01-31
+    end: 2020-12-01
+    requested_start: 1996-01-31
+    actual_start: 1996-01-31
+    actual_portfolio_start: 1996-01-31
+    role: sensitivity
+    question_types: []
+    assets: [SP500_historical_members, RF]
+    exact_or_proxy: proxy
+    data_quality_contract: sizing_r2_frozen_history_v01
+    data_source: anonymous_offline_development_panel
+    data_spec: research/_ai_chain_relations/prereg.yaml
+    read_policy: separate_single_quality_authorization_and_durable_claim_required
+    allowed_usage: [initial_whitelist_quality_once]
+    blocked_usage: [repair, outcome_read, validation_read, forward_confirmation, position_sizing,
+                    parameter_selection, trial_or_screen, promotion_evidence, production,
+                    paper_shadow, broker_order]
+    caveats:
+      - selection_1996_01_through_2020_05_final_settlement_2020_12_01
+      - no_2021_2024_input_or_extension
+      - coverage_only_no_outcome_or_evidence_upgrade
 safety_boundary:
   research_only: true
   actual_path_required: true

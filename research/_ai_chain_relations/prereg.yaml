@@ -1311,3 +1311,33 @@ sizing_reservation:
   reopened_rounds: 0
   production_effect: none
   broker_action: none
+
+# TRADING-2580 阶段授权。历史预留定义不变。计数与后续关闭记录合看。
+sizing_quality_authorization:
+  task: TRADING-2580
+  version: "0.1"
+  registered: "2026-12-17"
+  owner: research_governance
+  decision: owner_decision:TRADING-2580:2026-12-17:c_v01_initial_quality_only
+  requirement: docs/requirements/TRADING-2580_Initial_Quality.md
+  terms_sha256: 62072a3ea952f5e5f4de3f52bf95eebb2a16b8d4e95723d969fa5de97362abde
+  rationale: "正式结果前先核对既定样本能否完整计量，防止把测量失败误当作策略失败。"
+  intended_effect: "只验证冻结输入覆盖，不计算计划仓位或其他策略表现。"
+  validation_evidence: "固定合成输入、持久占次、失败与越界测试。原 C-R2 判据不变。"
+  review_condition: "初检占用后停止。复核、结果、恢复和前瞻均无授权。"
+  stage: quality
+  trial: C-R2
+  new_trials: 0
+  granted: {quality: 1, repair: 0, result: 0, recover: 0, forward: 0}
+  epoch: TRADING-2580/v0.1/C-R2
+  prior_commit: cf7e0848e877fb1f59725b0521feebfbfbb854a3
+  prior_ledger_sha256: 1a277787cfcd2c57a2bb92b9b2ebab5f49f273d849560e9c76332ab9de716125
+  record: 01b913ee1f97c668331992b58ed1141eef657ae3d76f90ba3330c99ff88aacb6
+  protocol: c692e2c9ae38a83823ed3d7796a8edf388f49c5d733ec98694f68a613a3ba49c
+  window_id: volatility_sizing_quality_v01
+  policy_sha256: 5ed49b8bd9ab84719b6865cab942210149c971e9f652086be17580da5ad94210
+  input_sha256: f414e24456b1e5c0be2a0fb9dbdac08211f5988661cbd60714a1804efafc7a12
+  input_bytes: 40243730
+  code: baff7e87c8e048cf12adaba6075b000a053810cf1f7cfd30455396a35738b6a6
+  intake: 19de972ece1cb7e6278d41992301828038f58eb3082a3f71347fcb3d4cf17857
+  binding: 0f470aac50b8c06ae50fa3e287913f80ec293971b219aa394d83f4feb4cf75ca
