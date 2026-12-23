@@ -13,7 +13,7 @@ from ai_trading_system.llm_request_profiles import (
 def test_default_llm_request_profiles_load() -> None:
     config = load_llm_request_profiles(DEFAULT_LLM_REQUEST_PROFILES_CONFIG_PATH)
 
-    assert config.policy_metadata.version == "llm_request_profiles_v1_cost_pilot_2026-05-13"
+    assert config.policy_metadata.version == "llm_request_profiles_v2_local_first_2026-12-23"
     assert config.default_profile_id == "llm_claim_prereview"
     assert {profile.profile_id for profile in config.profiles} >= {
         "llm_claim_prereview",

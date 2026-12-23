@@ -13,6 +13,7 @@ import yaml
 
 from ai_trading_system.config import RiskEventsConfig
 from ai_trading_system.risk_event_prereview import (
+    LIVE_PREREVIEW_SOURCE_KINDS,
     RISK_EVENT_PREREVIEW_SCHEMA_VERSION,
     RiskEventPreReviewRecord,
 )
@@ -156,12 +157,14 @@ def build_llm_formal_assessment_report(
                 ),
             )
         )
-    if payload.get("source_kind") != "openai_live":
+    if payload.get("source_kind") not in LIVE_PREREVIEW_SOURCE_KINDS:
         issues.append(
             LlmFormalAssessmentIssue(
                 severity=LlmFormalAssessmentIssueSeverity.ERROR,
                 code="llm_formal_assessment_requires_openai_live_queue",
-                message="只有 openai_live 风险事件预审队列可以转为 LLM 正式评估。",
+                message=(
+                    "只有 openai_live 或 local_first_live 风险事件预审队列可以转为 LLM 正式评估。"
+                ),
             )
         )
 
@@ -279,6 +282,7 @@ def build_llm_formal_assessment_report(
             next_review_due=as_of + timedelta(days=next_review_days),
             input_path=input_path,
             checksum_sha256=checksum,
+            source_kind=str(payload.get("source_kind") or ""),
             source_input_path=str(payload.get("source_input_path") or ""),
             source_input_checksum_sha256=str(payload.get("source_input_checksum_sha256") or ""),
         )
@@ -418,7 +422,8 @@ def _occurrence_from_record(
     notes = (
         "llm_formal_assessment=true; human_review_skipped_by_owner_decision=true; "
         f"precheck_id={record.precheck_id}; request_id={record.request_id}; "
-        f"response_id={record.response_id}; model={record.model}; "
+        f"response_id={record.response_id}; llm_provider={record.llm_provider}; "
+        f"model={record.model}; "
         f"reasoning_effort={record.reasoning_effort}; "
         f"status_suggestion={record.status_suggestion}; "
         f"level_suggestion={record.level_suggestion}; confidence={record.confidence:.2f}; "
@@ -470,10 +475,15 @@ def _build_llm_formal_attestation(
     checksum_sha256: str,
     source_input_path: str = "",
     source_input_checksum_sha256: str = "",
+    source_kind: str = "openai_live",
 ) -> RiskEventReviewAttestation:
     checked_sources: list[RiskEventReviewAttestationSource] = [
         RiskEventReviewAttestationSource(
-            source_name="OpenAI risk_event_prereview_queue formal assessment",
+            source_name=(
+                "Local-first LLM risk_event_prereview_queue formal assessment"
+                if source_kind == "local_first_live"
+                else "OpenAI risk_event_prereview_queue formal assessment"
+            ),
             source_type="llm_extracted",
             source_url=str(input_path),
             captured_at=as_of,
@@ -540,7 +550,10 @@ def _evidence_sources(record: RiskEventPreReviewRecord) -> list[RiskEventEvidenc
             notes=f"original official source metadata; precheck_id={record.precheck_id}",
         ),
         RiskEventEvidenceSource(
-            source_name=f"OpenAI {record.model} risk event formal assessment",
+            source_name=(
+                f"{'Local' if record.llm_provider == 'local' else 'OpenAI'} "
+                f"{record.model} risk event formal assessment"
+            ),
             source_type="llm_extracted",
             source_url=record.source_url,
             published_at=record.request_timestamp.date(),

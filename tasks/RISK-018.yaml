@@ -1,0 +1,9 @@
+schema_version: task.v1
+id: RISK-018
+area: 风险事件/日报风险预审先用本地模型，OpenAI 备用
+priority: P1
+status: IN_PROGRESS
+next_owner: Claude（审 RISK-018-01，接着在 Baker 的电脑上真跑一次、打新发布包）
+next_step: RISK-018-01 发布后，在 Baker 的电脑上用真的本地服务对存档候选跑一次（写临时目录）；通过后从 main 打新发布包，Baker 打两句授权换包；换包后第一个交易日的日报 score_daily 通过、预审报告列出每条由谁判断后收尾；满 20 个日报运行日复查本地模型的判断
+acceptance: 日报 profile 有 local_first 时，每条官方候选先按 llm_claim_precheck_v3_local 问本机本地模型，没有可用结果的条目才走原来的 OpenAI 请求；服务不可用时其余条目直接用 OpenAI；两边都失败才整批停；OpenAI 请求内容不变；队列 source_kind=local_first_live，记录带 llm_provider，报告列出每条由谁判断；正式评估接受这种队列并写明 Local 或 OpenAI；enabled=false 时和以前一样；OPENAI_API_KEY 仍必需；PR 套件通过；换包后第一个交易日 score_daily 通过
+notes: production_effect=none；broker_action=none；owner_decision:RISK-018:2026-12-23:local_first_precheck；需求文档 docs/requirements/RISK-018_Local_First_Risk_Precheck.md；起因：Baker 2026-12-23 问日报的 OpenAI 预审能不能换成本地模型；离线对比 71 条存档消息后选「本地优先，OpenAI 备用」；模型 muse-glimmer-1.5-30b-uncensored-iq4_xs，思考强度 low；另有两天日报（as_of 2026-11-10、2026-11-12）因为连不上 OpenAI 丢过

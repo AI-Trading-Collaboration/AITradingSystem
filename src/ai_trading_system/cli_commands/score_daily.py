@@ -158,6 +158,7 @@ from ai_trading_system.industry_node_state import (
 )
 from ai_trading_system.llm_request_profiles import (
     DEFAULT_LLM_REQUEST_PROFILES_CONFIG_PATH,
+    LocalFirstProfile,
 )
 from ai_trading_system.official_policy_sources import (
     DEFAULT_OFFICIAL_POLICY_PROCESSED_DIR,
@@ -1364,13 +1365,14 @@ def score_daily(
             request_visibility_cutoff=explicit_risk_event_precheck_visibility_cutoff,
             max_candidates=effective_risk_event_openai_precheck_max_candidates,
             max_concurrency=llm_profile.max_concurrency,
+            local_first=llm_profile.active_local_first,
         )
         write_risk_event_prereview_import_report(
             risk_event_prereview_report,
             risk_event_openai_precheck_report_output,
         )
         if not risk_event_prereview_report.passed:
-            console.print("[red]风险事件 OpenAI 自动预审失败，已停止每日评分。[/red]")
+            console.print("[red]风险事件自动预审失败，已停止每日评分。[/red]")
             console.print(f"OpenAI 预审报告：{risk_event_openai_precheck_report_output}")
             console.print(
                 f"错误数：{risk_event_prereview_report.error_count}；"
@@ -1382,11 +1384,16 @@ def score_daily(
             risk_event_prereview_queue_path,
         )
         console.print(
-            "[green]日报前风险事件 OpenAI 自动预审完成。[/green] "
+            "[green]日报前风险事件自动预审完成。[/green] "
             f"官方候选 {official_policy_fetch_report.candidate_count}；"
             f"待复核队列 {risk_event_prereview_report.record_count}；"
             f"L2/L3 候选 {risk_event_prereview_report.high_level_candidate_count}"
         )
+        if llm_profile.active_local_first is not None:
+            console.print(
+                f"本地模型判断 {risk_event_prereview_report.local_answered_count} 条；"
+                f"改用 OpenAI {risk_event_prereview_report.openai_fallback_count} 条"
+            )
         console.print(f"官方来源抓取报告：{official_policy_report_output}")
         console.print(f"OpenAI 预审报告：{risk_event_openai_precheck_report_output}")
         console.print(f"预审待复核队列：{risk_event_prereview_queue_path}")
@@ -1744,6 +1751,7 @@ def score_daily(
                 cache_ttl_hours=effective_openai_cache_ttl_hours,
                 max_candidates=effective_risk_event_openai_precheck_max_candidates,
                 request_visibility_cutoff=explicit_risk_event_precheck_visibility_cutoff,
+                local_first=llm_profile.active_local_first,
             )
             if risk_event_openai_precheck
             and official_policy_fetch_report is not None
@@ -1890,6 +1898,7 @@ def _risk_event_openai_precheck_daily_section(
     cache_ttl_hours: float,
     max_candidates: int,
     request_visibility_cutoff: datetime | None,
+    local_first: LocalFirstProfile | None = None,
 ) -> str:
     as_of_text = (
         risk_event_prereview_report.as_of.isoformat()
@@ -1902,14 +1911,29 @@ def _risk_event_openai_precheck_daily_section(
         else "未显式传入，request_timestamp 按 as_of 当日 UTC 末尾 fail closed"
     )
     lines = [
-        "## 日报前 OpenAI 风险事件预审",
+        (
+            "## 日报前风险事件预审（本地模型优先，OpenAI 备用）"
+            if local_first is not None
+            else "## 日报前 OpenAI 风险事件预审"
+        ),
         "",
         f"- 官方来源抓取状态：{official_policy_fetch_report.status}",
         f"- 官方 payload 数：{official_policy_fetch_report.payload_count}",
         f"- 官方候选数：{official_policy_fetch_report.candidate_count}",
-        f"- OpenAI 预审状态：{risk_event_prereview_report.status}",
+        f"- {'预审状态' if local_first is not None else 'OpenAI 预审状态'}："
+        f"{risk_event_prereview_report.status}",
         f"- LLM request profile：{llm_profile_id}",
-        f"- OpenAI 模型：{model}",
+        *(
+            [
+                f"- 本地模型：{local_first.model}"
+                f"（reasoning_effort={local_first.reasoning_effort}）",
+                f"- 本地模型判断：{risk_event_prereview_report.local_answered_count} 条；"
+                f"改用 OpenAI：{risk_event_prereview_report.openai_fallback_count} 条",
+            ]
+            if local_first is not None
+            else []
+        ),
+        f"- {'OpenAI 备用模型' if local_first is not None else 'OpenAI 模型'}：{model}",
         f"- reasoning.effort：{reasoning_effort}",
         f"- 请求读超时：{timeout_seconds:g} 秒",
         f"- HTTP client：{http_client}",

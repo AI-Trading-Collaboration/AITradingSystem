@@ -5,11 +5,11 @@ import hashlib
 import json
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
@@ -27,9 +27,12 @@ from ai_trading_system.llm_precheck import (
     LlmClaimPrecheckRecord,
     LlmClaimPrecheckReport,
     LlmPrecheckIssueSeverity,
+    LlmProvider,
     OpenAIReasoningEffort,
     run_openai_claim_precheck,
 )
+from ai_trading_system.llm_request_profiles import LocalFirstProfile
+from ai_trading_system.local_llm_precheck import run_local_claim_precheck
 from ai_trading_system.official_policy_sources import OfficialPolicyCandidate
 
 RISK_EVENT_PREREVIEW_SCHEMA_VERSION = "risk_event_prereview_queue.v2"
@@ -52,7 +55,8 @@ RiskEventPreReviewStatusSuggestion = Literal[
 ]
 RiskEventPreReviewLevelSuggestion = Literal["none", "L1", "L2", "L3"]
 RiskEventPreReviewEvidenceGradeSuggestion = Literal["S", "A", "B", "C", "D", "X"]
-RiskEventPreReviewSourceKind = Literal["csv_import", "openai_live"]
+RiskEventPreReviewSourceKind = Literal["csv_import", "openai_live", "local_first_live"]
+LIVE_PREREVIEW_SOURCE_KINDS = frozenset({"openai_live", "local_first_live"})
 
 REQUIRED_CSV_COLUMNS = frozenset(
     {
@@ -201,6 +205,7 @@ class RiskEventPreReviewRecord(BaseModel):
     external_llm_permitted: bool = False
     source_type: RiskEventPreReviewSourceType = "llm_extracted"
     manual_review_status: RiskEventPreReviewManualReviewStatus = "pending_review"
+    llm_provider: LlmProvider = "openai"
     model: str = Field(min_length=1)
     reasoning_effort: OpenAIReasoningEffort
     prompt_version: str = Field(min_length=1)
@@ -265,6 +270,17 @@ class RiskEventPreReviewIssue:
 
 
 @dataclass(frozen=True)
+class RiskEventPreReviewOutcome:
+    precheck_id: str
+    source_title: str
+    llm_provider: LlmProvider
+    model: str
+    local_attempts: int
+    local_failure: str
+    verdict: str
+
+
+@dataclass(frozen=True)
 class RiskEventPreReviewImportReport:
     input_path: Path
     row_count: int
@@ -280,6 +296,17 @@ class RiskEventPreReviewImportReport:
     openai_cache_expired_count: int = 0
     openai_cache_disabled_count: int = 0
     openai_cache_write_count: int = 0
+    local_request_count: int = 0
+    local_cache_hit_count: int = 0
+    candidate_outcomes: tuple[RiskEventPreReviewOutcome, ...] = ()
+
+    @property
+    def local_answered_count(self) -> int:
+        return sum(outcome.llm_provider == "local" for outcome in self.candidate_outcomes)
+
+    @property
+    def openai_fallback_count(self) -> int:
+        return sum(outcome.llm_provider == "openai" for outcome in self.candidate_outcomes)
 
     @property
     def record_count(self) -> int:
@@ -457,7 +484,12 @@ def run_openai_risk_event_prereview_for_official_candidates(
     http_post_json: HttpPostJson | None = None,
     max_candidates: int | None = None,
     max_concurrency: int = 1,
+    local_first: LocalFirstProfile | None = None,
+    local_http_post_json: HttpPostJson | None = None,
 ) -> RiskEventPreReviewImportReport:
+    use_local = local_first is not None and local_first.enabled
+    if use_local and risk_events is None:
+        raise ValueError("本地优先预审必须提供风险事件配置。")
     if max_concurrency < 1:
         raise ValueError("max_concurrency must be at least 1")
     records: list[RiskEventPreReviewRecord] = []
@@ -470,6 +502,9 @@ def run_openai_risk_event_prereview_for_official_candidates(
     openai_cache_disabled_count = 0
     openai_cache_write_count = 0
     packet_checksums: list[dict[str, str]] = []
+    local_request_count = 0
+    local_cache_hit_count = 0
+    outcomes: list[RiskEventPreReviewOutcome] = []
     selected_candidates = sorted(candidates, key=_official_candidate_priority_key)
     if max_candidates is not None:
         if max_candidates < 0:
@@ -480,7 +515,8 @@ def run_openai_risk_event_prereview_for_official_candidates(
                     severity=RiskEventPreReviewIssueSeverity.WARNING,
                     code="risk_event_prereview_candidate_limit_applied",
                     message=(
-                        f"官方候选数 {len(selected_candidates)} 超过本次 OpenAI 预审上限 "
+                        f"官方候选数 {len(selected_candidates)} 超过本次 "
+                        f"{'预审' if use_local else 'OpenAI 预审'}上限 "
                         f"{max_candidates}；仅预审优先级排序后的前 {max_candidates} 条。"
                     ),
                 )
@@ -509,11 +545,109 @@ def run_openai_risk_event_prereview_for_official_candidates(
             http_post_json=http_post_json,
         )
 
-    for candidate, (packet, report) in _prereview_in_candidate_order(
-        tuple(selected_candidates),
-        prereview,
-        max_concurrency=max_concurrency,
-    ):
+    reviews = _prereview_in_candidate_order(
+        tuple(selected_candidates), prereview, max_concurrency=max_concurrency
+    )
+    if use_local and local_first is not None and risk_events is not None:
+        results: dict[int, _CandidatePreReview] = {}
+        local_attempts: dict[int, int] = {}
+        local_failures: dict[int, str] = {}
+        local_answered: set[int] = set()
+        unavailable_reason = ""
+        skipped = 0
+        for index, candidate in enumerate(selected_candidates):
+            local_attempts[index] = 0
+            if unavailable_reason:
+                local_failures[index] = unavailable_reason
+                skipped += 1
+                continue
+            packet = official_policy_candidate_to_llm_input(candidate)
+            result = run_local_claim_precheck(
+                packet,
+                settings=local_first,
+                risk_events=risk_events,
+                data_sources=data_sources,
+                input_path=input_path,
+                cache_dir=openai_cache_dir,
+                cache_ttl_seconds=openai_cache_ttl_seconds,
+                generated_at=generated_at,
+                http_post_json=local_http_post_json,
+            )
+            local_attempts[index] = result.attempts
+            local_request_count += result.attempts
+            local_cache_hit_count += int(result.cache_status == "HIT")
+            if result.report.passed:
+                results[index] = packet, build_risk_event_prereview_from_llm_claim_report(
+                    result.report,
+                    risk_events=risk_events,
+                    as_of=as_of,
+                    request_visibility_cutoff=request_visibility_cutoff,
+                    source_kind="local_first_live",
+                )
+                local_answered.add(index)
+                local_failures[index] = ""
+                continue
+            errors = [
+                issue
+                for issue in result.report.issues
+                if issue.severity == LlmPrecheckIssueSeverity.ERROR
+            ]
+            reason = "; ".join(f"{issue.code}: {issue.message}" for issue in errors)
+            local_failures[index] = reason
+            issues.append(
+                RiskEventPreReviewIssue(
+                    severity=RiskEventPreReviewIssueSeverity.WARNING,
+                    code="local_llm_fallback_to_openai",
+                    precheck_id=packet.precheck_id,
+                    message=f"本地模型未给出可用结果，改用 OpenAI：{reason}",
+                    diagnostics=errors[-1].diagnostics if errors else {},
+                )
+            )
+            if result.service_unavailable:
+                unavailable_reason = f"本地模型服务不可用，未请求本地模型：{reason}"
+        if skipped:
+            issues.append(
+                RiskEventPreReviewIssue(
+                    severity=RiskEventPreReviewIssueSeverity.WARNING,
+                    code="local_llm_unavailable_rest_to_openai",
+                    message=f"本地模型服务不可用，其余 {skipped} 条直接改用 OpenAI。",
+                )
+            )
+        fallback_candidates = tuple(
+            (index, candidate)
+            for index, candidate in enumerate(selected_candidates)
+            if index not in results
+        )
+        for (index, _), review in _prereview_in_candidate_order(
+            fallback_candidates, lambda item: prereview(item[1]), max_concurrency=max_concurrency
+        ):
+            results[index] = review
+        for index in sorted(results):
+            packet, report = results[index]
+            verdict = (
+                "失败"
+                if report.error_count
+                else "; ".join(
+                    f"{record.status_suggestion}/{record.level_suggestion}/"
+                    f"{','.join(record.matched_risk_ids) or '-'}"
+                    for record in report.records
+                )
+                or "无风险事件"
+            )
+            outcomes.append(
+                RiskEventPreReviewOutcome(
+                    precheck_id=packet.precheck_id,
+                    source_title=packet.source_title,
+                    llm_provider="local" if index in local_answered else "openai",
+                    model=local_first.model if index in local_answered else model,
+                    local_attempts=local_attempts[index],
+                    local_failure=local_failures[index],
+                    verdict=verdict,
+                )
+            )
+        reviews = iter((selected_candidates[index], results[index]) for index in sorted(results))
+
+    for candidate, (packet, report) in reviews:
         packet_checksums.append(
             {
                 "candidate_id": candidate.candidate_id,
@@ -541,10 +675,13 @@ def run_openai_risk_event_prereview_for_official_candidates(
         row_count=row_count,
         checksum_sha256=_official_candidate_batch_checksum(packet_checksums),
         records=tuple(sorted(records, key=lambda item: item.precheck_id)) if not has_error else (),
-        source_kind="openai_live",
+        source_kind="local_first_live" if use_local else "openai_live",
         as_of=as_of,
         request_visibility_cutoff=request_visibility_cutoff,
         issues=tuple(issues),
+        local_request_count=local_request_count,
+        local_cache_hit_count=local_cache_hit_count,
+        candidate_outcomes=tuple(outcomes),
         openai_request_count=openai_request_count,
         openai_cache_hit_count=openai_cache_hit_count,
         openai_cache_miss_count=openai_cache_miss_count,
@@ -555,14 +692,15 @@ def run_openai_risk_event_prereview_for_official_candidates(
 
 
 _CandidatePreReview = tuple[LlmClaimPrecheckInput, RiskEventPreReviewImportReport]
+_Candidate = TypeVar("_Candidate")
 
 
 def _prereview_in_candidate_order(
-    candidates: tuple[OfficialPolicyCandidate, ...],
-    prereview: Callable[[OfficialPolicyCandidate], _CandidatePreReview],
+    candidates: tuple[_Candidate, ...],
+    prereview: Callable[[_Candidate], _CandidatePreReview],
     *,
     max_concurrency: int,
-) -> Iterator[tuple[OfficialPolicyCandidate, _CandidatePreReview]]:
+) -> Iterator[tuple[_Candidate, _CandidatePreReview]]:
     """Yield each sent candidate's packet and report in candidate order.
 
     The first report with an error stops new requests. Serially that is the last report;
@@ -658,6 +796,7 @@ def _official_candidate_priority_key(candidate: OfficialPolicyCandidate) -> tupl
 def build_risk_event_prereview_from_llm_claim_report(
     claim_report: LlmClaimPrecheckReport,
     *,
+    source_kind: RiskEventPreReviewSourceKind = "openai_live",
     risk_events: RiskEventsConfig | None = None,
     as_of: date | None = None,
     request_visibility_cutoff: datetime | None = None,
@@ -669,7 +808,7 @@ def build_risk_event_prereview_from_llm_claim_report(
             row_count=claim_report.claim_count,
             checksum_sha256=_claim_report_checksum(claim_report),
             records=(),
-            source_kind="openai_live",
+            source_kind=source_kind,
             as_of=as_of,
             request_visibility_cutoff=request_visibility_cutoff,
             issues=tuple(issues),
@@ -730,7 +869,7 @@ def build_risk_event_prereview_from_llm_claim_report(
         row_count=claim_report.claim_count,
         checksum_sha256=_claim_report_checksum(claim_report),
         records=tuple(sorted(records, key=lambda item: item.precheck_id)) if not has_error else (),
-        source_kind="openai_live",
+        source_kind=source_kind,
         as_of=as_of,
         request_visibility_cutoff=request_visibility_cutoff,
         issues=tuple(issues),
@@ -746,15 +885,32 @@ def build_risk_event_prereview_from_llm_claim_report(
 def render_risk_event_prereview_import_report(
     report: RiskEventPreReviewImportReport,
 ) -> str:
-    is_live = report.source_kind == "openai_live"
+    is_live = report.source_kind in LIVE_PREREVIEW_SOURCE_KINDS
+    is_local_first = report.source_kind == "local_first_live"
     lines = [
-        "# 风险事件 OpenAI 预审报告" if is_live else "# 风险事件 OpenAI 预审导入报告",
+        (
+            "# 风险事件预审报告（本地模型优先，OpenAI 备用）"
+            if is_local_first
+            else "# 风险事件 OpenAI 预审报告"
+            if is_live
+            else "# 风险事件 OpenAI 预审导入报告"
+        ),
         "",
         f"- 状态：{report.status}",
         f"- 输入路径：`{report.input_path}`",
         f"- {'LLM claim 数' if is_live else 'CSV 行数'}：{report.row_count}",
         f"- SHA256：`{report.checksum_sha256}`",
         f"- 预审记录数：{report.record_count}",
+        *(
+            [
+                f"- 本地模型判断：{report.local_answered_count} 条；"
+                f"改用 OpenAI：{report.openai_fallback_count} 条",
+                f"- 本地请求次数：{report.local_request_count}；"
+                f"本地缓存命中：{report.local_cache_hit_count}",
+            ]
+            if is_local_first
+            else []
+        ),
         f"- 待人工复核：{report.pending_review_count}",
         f"- L2/L3 候选：{report.high_level_candidate_count}",
         f"- active 候选：{report.active_candidate_count}",
@@ -799,6 +955,28 @@ def render_risk_event_prereview_import_report(
     else:
         lines.append("未导入可写入的预审记录。")
 
+    if is_local_first:
+        lines.extend(
+            [
+                "",
+                "## 每条由谁判断",
+                "",
+                "| Precheck | 标题 | 由谁判断 | 模型 | 本地请求次数 | 本地没用上的原因 | 判断 |",
+                "|---|---|---|---|---:|---|---|",
+            ]
+        )
+        for outcome in report.candidate_outcomes:
+            lines.append(
+                "| "
+                f"{_escape_markdown_table(outcome.precheck_id)} | "
+                f"{_escape_markdown_table(outcome.source_title)} | "
+                f"{'本地模型' if outcome.llm_provider == 'local' else 'OpenAI'} | "
+                f"{_escape_markdown_table(outcome.model)} | "
+                f"{outcome.local_attempts} | "
+                f"{_escape_markdown_table(outcome.local_failure)} | "
+                f"{_escape_markdown_table(outcome.verdict)} |"
+            )
+
     lines.extend(["", "## 问题", ""])
     if not report.issues:
         lines.append("未发现问题。")
@@ -822,6 +1000,14 @@ def render_risk_event_prereview_import_report(
             "",
             "## 方法说明",
             "",
+            *(
+                [
+                    "- 每条先顺序请求本地模型，没有可用结果才用 OpenAI 备用；"
+                    "服务不可用时跳过其余本地请求。"
+                ]
+                if is_local_first
+                else []
+            ),
             (
                 "- 本命令在本地调用 OpenAI Responses API 固定结构化输出，"
                 "请求使用 `store=false`。"
@@ -919,6 +1105,14 @@ def write_risk_event_prereview_queue(
         "openai_cache_write_count": report.openai_cache_write_count,
         "records": [record.model_dump(mode="json") for record in report.records],
     }
+    if report.source_kind == "local_first_live":
+        payload.update(
+            local_request_count=report.local_request_count,
+            local_cache_hit_count=report.local_cache_hit_count,
+            local_answered_count=report.local_answered_count,
+            openai_fallback_count=report.openai_fallback_count,
+            candidate_outcomes=[asdict(outcome) for outcome in report.candidate_outcomes],
+        )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
@@ -988,6 +1182,7 @@ def _record_from_llm_claim(
         external_llm_permitted=llm_record.source_permission.external_llm_allowed,
         source_type="llm_extracted",
         manual_review_status="pending_review",
+        llm_provider=llm_record.llm_provider,
         model=llm_record.model,
         reasoning_effort=llm_record.reasoning_effort,
         prompt_version=llm_record.prompt_version,

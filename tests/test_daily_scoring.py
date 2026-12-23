@@ -46,6 +46,7 @@ from ai_trading_system.fundamentals.tsm_ir import (
     TsmIrQuarterlyMetricRow,
     tsm_ir_quarterly_metric_rows_to_frame,
 )
+from ai_trading_system.llm_request_profiles import load_llm_request_profiles
 from ai_trading_system.portfolio_exposure import (
     PortfolioExposureReport,
     build_portfolio_exposure_report,
@@ -1291,6 +1292,11 @@ def test_score_daily_risk_event_precheck_uses_the_profile_concurrency(
     assert result.exit_code == 1, result.output
     assert captured["max_concurrency"] == 4
     assert captured["max_candidates"] == 10
+    # RISK-018: the same profile asks the local model first, OpenAI is the backup.
+    profile = load_llm_request_profiles().get_profile("risk_event_daily_official_precheck")
+    assert profile.active_local_first is not None
+    assert captured["local_first"] == profile.active_local_first
+    assert captured["model"] == "gpt-5.5"
     assert (tmp_path / "risk_event_openai_precheck.md").exists()
 
 

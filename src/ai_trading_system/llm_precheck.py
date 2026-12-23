@@ -32,6 +32,7 @@ from ai_trading_system.agent_request_cache import (
 from ai_trading_system.config import DataSourceConfig, DataSourcesConfig, RiskEventsConfig
 from ai_trading_system.yaml_loader import safe_load_yaml_text
 
+LlmProvider = Literal["openai", "local"]
 OpenAIReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh"]
 OpenAIHttpClient = Literal["requests", "urllib"]
 OpenAIRequestCacheStatus = AgentRequestCacheStatus
@@ -435,6 +436,7 @@ class LlmClaimPrecheckRecord(BaseModel):
     source_permission: SourcePermissionEnvelope
     source_type: LlmSourceType = "llm_extracted"
     manual_review_status: ManualReviewStatus = "pending_review"
+    llm_provider: LlmProvider = "openai"
     model: str
     reasoning_effort: OpenAIReasoningEffort
     prompt_version: str
@@ -590,8 +592,7 @@ def run_openai_claim_precheck(
     timestamp = generated_at or datetime.now(tz=UTC)
     issues: list[LlmPrecheckIssue] = []
     try:
-        permission = resolve_source_permission(input_packet, data_sources=data_sources)
-        _check_send_allowed(input_packet, permission)
+        permission = resolve_sendable_permission(input_packet, data_sources=data_sources)
     except ValueError as exc:
         return LlmClaimPrecheckReport(
             input_path=Path(input_path),
@@ -928,7 +929,7 @@ def run_openai_claim_precheck(
         claims=parsed.claims,
         notes=input_packet.notes,
     )
-    issues.extend(_claim_review_warnings(record))
+    issues.extend(claim_review_warnings(record))
     return LlmClaimPrecheckReport(
         input_path=Path(input_path),
         generated_at=timestamp,
@@ -936,6 +937,16 @@ def run_openai_claim_precheck(
         issues=tuple(issues),
         **_openai_cache_report_counts(cache_status, cache_write_count),
     )
+
+
+def resolve_sendable_permission(
+    input_packet: LlmClaimPrecheckInput,
+    *,
+    data_sources: DataSourcesConfig | None,
+) -> SourcePermissionEnvelope:
+    permission = resolve_source_permission(input_packet, data_sources=data_sources)
+    _check_send_allowed(input_packet, permission)
+    return permission
 
 
 def resolve_source_permission(
@@ -1153,19 +1164,15 @@ def _check_send_allowed(
         raise ValueError("source_permission.content_sent_level 与输入请求不一致。")
 
 
-def _build_openai_request_payload(
-    *,
+def claim_precheck_messages(
     input_packet: LlmClaimPrecheckInput,
+    *,
     permission: SourcePermissionEnvelope,
-    model: str,
-    reasoning_effort: str,
     risk_events: RiskEventsConfig | None = None,
-) -> dict[str, Any]:
+) -> list[dict[str, str]]:
     source_payload = _source_payload(input_packet, permission)
-    registered_risk_ids: list[str] | None = None
     if risk_events is not None:
         event_rules = sorted(risk_events.event_rules, key=lambda item: item.event_id)
-        registered_risk_ids = [rule.event_id for rule in event_rules]
         source_payload["registered_risk_events"] = [
             {
                 "event_id": rule.event_id,
@@ -1175,29 +1182,47 @@ def _build_openai_request_payload(
             }
             for rule in event_rules
         ]
+    return [
+        {
+            "role": "system",
+            "content": (
+                "你是投资决策支持系统的证据分类器。只能抽取和分类事实断言，"
+                "不得给出看多、看空、买入、卖出、加仓、减仓或仓位建议。"
+                "所有输出必须保持 pending_review，不能写成正式评分或仓位闸门输入。"
+            )
+            + (REGISTERED_RISK_ID_RULE if risk_events is not None else ""),
+        },
+        {
+            "role": "user",
+            "content": json.dumps(
+                source_payload,
+                ensure_ascii=False,
+                sort_keys=True,
+            ),
+        },
+    ]
+
+
+def _build_openai_request_payload(
+    *,
+    input_packet: LlmClaimPrecheckInput,
+    permission: SourcePermissionEnvelope,
+    model: str,
+    reasoning_effort: str,
+    risk_events: RiskEventsConfig | None = None,
+) -> dict[str, Any]:
+    registered_risk_ids = (
+        [rule.event_id for rule in sorted(risk_events.event_rules, key=lambda item: item.event_id)]
+        if risk_events is not None
+        else None
+    )
     return {
         "model": model,
         "reasoning": {"effort": reasoning_effort},
         "store": False,
-        "input": [
-            {
-                "role": "system",
-                "content": (
-                    "你是投资决策支持系统的证据分类器。只能抽取和分类事实断言，"
-                    "不得给出看多、看空、买入、卖出、加仓、减仓或仓位建议。"
-                    "所有输出必须保持 pending_review，不能写成正式评分或仓位闸门输入。"
-                )
-                + (REGISTERED_RISK_ID_RULE if risk_events is not None else ""),
-            },
-            {
-                "role": "user",
-                "content": json.dumps(
-                    source_payload,
-                    ensure_ascii=False,
-                    sort_keys=True,
-                ),
-            },
-        ],
+        "input": claim_precheck_messages(
+            input_packet, permission=permission, risk_events=risk_events
+        ),
         "text": {"format": openai_llm_claim_response_format(registered_risk_ids)},
     }
 
@@ -1239,7 +1264,7 @@ def _source_payload(
     }
 
 
-def _claim_review_warnings(record: LlmClaimPrecheckRecord) -> list[LlmPrecheckIssue]:
+def claim_review_warnings(record: LlmClaimPrecheckRecord) -> list[LlmPrecheckIssue]:
     issues: list[LlmPrecheckIssue] = []
     for claim in record.claims:
         candidate = claim.risk_event_candidate

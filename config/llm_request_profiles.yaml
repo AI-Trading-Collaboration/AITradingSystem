@@ -1,5 +1,5 @@
 policy_metadata:
-  version: llm_request_profiles_v1_cost_pilot_2026-05-13
+  version: llm_request_profiles_v2_local_first_2026-12-23
   status: cost_pilot
   owner: system
   rationale: "将 OpenAI live 请求策略从 CLI 默认值迁入可审计配置；日报自动预审先降为成本 pilot，降低 daily-run 默认候选量和 reasoning 成本，其他手动/通用 profile 暂不调整。"
@@ -65,3 +65,21 @@ profiles:
       min_confidence: 0.0
       next_review_days: 1
       overwrite: true
+    # RISK-018：先问本机的本地模型，它没给出可用结果的条目才用上面的 OpenAI 请求（备用）。
+    # 提示词、参数和离线对比：docs/requirements/RISK-018_Local_First_Risk_Precheck.md。
+    # 关掉：enabled 改成 false，日报就和 2026-12-23 以前一样只用 OpenAI。
+    local_first:
+      enabled: true
+      provider: local
+      api_family: chat_completions
+      prompt_version: llm_claim_precheck_v3_local
+      endpoint: http://127.0.0.1:8080/v1/chat/completions
+      model: muse-glimmer-1.5-30b-uncensored-iq4_xs
+      reasoning_effort: low
+      temperature: 1.0
+      top_p: 0.95
+      top_k: 64
+      max_tokens: 5000
+      timeout_seconds: 300
+      max_attempts: 2
+      unavailable_retry_wait_seconds: 60

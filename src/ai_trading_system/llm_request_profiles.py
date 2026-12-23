@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Literal, Self
+from urllib.parse import urlparse
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ai_trading_system.config import PROJECT_ROOT
 from ai_trading_system.yaml_loader import safe_load_yaml_path
@@ -30,6 +31,33 @@ class LlmFormalAssessmentProfile(BaseModel):
     overwrite: bool = False
 
 
+class LocalFirstProfile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    provider: Literal["local"] = "local"
+    api_family: Literal["chat_completions"] = "chat_completions"
+    prompt_version: Literal["llm_claim_precheck_v3_local"]
+    endpoint: str = Field(min_length=1)
+    model: str = Field(min_length=1)
+    reasoning_effort: Literal["low", "medium", "high", "xhigh"]
+    temperature: float = Field(ge=0, le=2)
+    top_p: float = Field(gt=0, le=1)
+    top_k: int = Field(ge=1)
+    max_tokens: int = Field(gt=0)
+    timeout_seconds: float = Field(gt=0)
+    max_attempts: int = Field(ge=1, le=3)
+    unavailable_retry_wait_seconds: float = Field(ge=0)
+
+    @field_validator("endpoint")
+    @classmethod
+    def validate_endpoint(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+            raise ValueError("本地模型 endpoint 必须使用 http 和本机回环地址。")
+        return value
+
+
 class LlmRequestProfile(BaseModel):
     profile_id: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_.-]+$")
     description: str = Field(min_length=1)
@@ -49,6 +77,13 @@ class LlmRequestProfile(BaseModel):
     formal_assessment: LlmFormalAssessmentProfile = Field(
         default_factory=LlmFormalAssessmentProfile
     )
+    local_first: LocalFirstProfile | None = None
+
+    @property
+    def active_local_first(self) -> LocalFirstProfile | None:
+        if self.local_first is None or not self.local_first.enabled:
+            return None
+        return self.local_first
 
 
 class LlmRequestProfilesConfig(BaseModel):

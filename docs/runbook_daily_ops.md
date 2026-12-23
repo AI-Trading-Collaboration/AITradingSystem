@@ -202,7 +202,7 @@ Producer 禁止 `latest`/glob 发现、live provider/OpenAI、canonical/latest p
   缺失由 component 记录后形成 `PARTIAL_CAPTURE`，不得在第一步前抹掉其他来源的抓取机会。
 - 显式未来 `as_of` 或历史 `as_of` 被 `daily-run` 输入可见性预检查识别为 `BLOCKED_VISIBILITY`；不得用生产调度入口补跑 strict PIT 复现。
 - `score-daily`、`pipeline health` 或 secret scan 报告状态为 `FAIL`。
-- OpenAI 风险事件预审在启用状态下 fail closed。
+- 风险事件预审在启用状态下 fail closed：RISK-018 起每条先问本机本地模型，没有可用结果的才用 OpenAI；某一条两边都失败才停。
 
 可降级但必须披露：
 
@@ -227,7 +227,7 @@ Producer 禁止 `latest`/glob 发现、live provider/OpenAI、canonical/latest p
 |日报没有生成|`daily_ops_run_YYYY-MM-DD.md` 的阻断步骤和对应子命令报告。|
 |历史复现被 daily-run 阻断|改用 `outputs/replays/` 下的 `ops replay-day --mode cache-only` bundle，检查 `input_freeze_manifest.csv` 和 replay report。|
 |报告存在但结论不可用|日报“结论使用等级”、Decision Card 的 Data Gate、人工复核摘要。|
-|OpenAI 预审失败|`risk_event_prereview_openai_YYYY-MM-DD.md` 和本地 request cache，不保存 API key。|
+|风险预审失败，或本地模型没用上|`risk_event_prereview_openai_YYYY-MM-DD.md` 的“每条由谁判断”和“问题”（`local_llm_*` 是本地服务，`openai_*` 是备用），以及本地 request cache 的 `archive/local`、`archive/openai`，不保存 API key。只有本地服务不通时日报照出；要停用本地模型，把 `config/llm_request_profiles.yaml` 的 `local_first.enabled` 改成 `false`，再打新发布包。|
 |SEC PIT feature 需要认知评估|先确认 TRADING-039 `data/processed/sec_edgar/sec_pit_feature_panel.csv` 和数据质量门禁可用，再运行 `aits sec-pit evaluate --start 2023-01-01 --end YYYY-MM-DD --quality-as-of CACHE_AS_OF --feature-panel data/processed/sec_edgar/sec_pit_feature_panel.csv --universe config/sec_companies.yaml --benchmark QQQ --output-dir outputs/sec_pit_evaluation`；历史 evaluation 的 `--end` 是 feature/decision window，`--quality-as-of` 是 market/macro cache 质量门禁日期，不得因当前 cache 含 `--end` 之后 outcome label 数据而绕过质量门禁；只读取 evaluation artifacts，shadow weight 输出不修改 production。|
 |Dynamic v0.2 review package 需要复核|先确认 latest TRADING-088 rescue evaluation 和 v0.4 candidate robustness report 指向同一 candidate；运行 `aits etf dynamic-v2-review package --latest-rescue-report` 或显式输入路径，再运行 `aits etf dynamic-v2-review validate`。该流程只生成 review-only package，不运行 enrollment、approval、production 或 broker。|
 |Dynamic v0.3 rescue report 需要复核|先确认 latest TRADING-089 v0.4 review package 存在且 blocker 仍为 constraint/drawdown；运行 `aits etf dynamic-v3-rescue run --latest-v2-review` 或显式 `--v2-review-package <path>`，再运行 `aits etf dynamic-v3-rescue validate`。该流程只生成 candidate-only evaluation，不运行 enrollment、approval、production 或 broker。|
