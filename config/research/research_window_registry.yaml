@@ -319,6 +319,17 @@ windows:
   # scaled buy-back, which had only run on QQQ, is printed here for the first time. After this
   # read the span is seen history for the classic trend family too, so the new trial gate's first
   # span proposed on the 11-27 renewal card cannot test that family either.
+  # Baker then signed an eighth read (TRADING-2565-149,
+  # owner_decision:TRADING-2565:2026-12-26:deepdd_history_veto):
+  # research_probes/deepdd_history.py walks the deep-drawdown light-leverage rule Baker froze on
+  # 2026-12-09 (the forward ledger's deep-drawdown line, every parameter unchanged) here from
+  # 1987-01-02 against buy and hold. The read can only veto the line: a maximum drawdown more than
+  # 5 points deeper than buy and hold's in any of its three spans, or a robust annual return below
+  # buy and hold's in all three. It reads the price index and the snapshot's DTB3 rate
+  # (cash_rate_annual, listed as CASH_DTB3). It is the reversal family's first read of the span,
+  # which is seen history for that family afterwards, though the rule's price leg is the
+  # left-and-right 2-close structure shift that TRADING-2565-122 already printed here; not being
+  # vetoed is no evidence for the line, whose only test is the forward ledger.
   ndx_price_1986_1999:
     start: 1986-01-02
     end: 1999-03-09
@@ -403,6 +414,17 @@ windows:
   # listed NDX options, which the owner decision reads as QQQ's own options (caveat below). QQQ
   # after 2010 was already seen history for every family; once read, the three indices' values
   # after 2010 are seen history too, and the forward ledger stays the only unseen test.
+  # Baker then signed a seventh read (TRADING-2565-149,
+  # owner_decision:TRADING-2565:2026-12-26:deepdd_history_veto):
+  # research_probes/deepdd_history.py walks the deep-drawdown light-leverage rule Baker froze on
+  # 2026-12-09 here against buy and hold, every parameter unchanged, and can only veto it (the two
+  # conditions are in the ndx_price_1986_1999 note). Besides QQQ's daily return it reads the
+  # snapshot's DTB3 rate (cash_rate_annual, listed as CASH_DTB3) and, only to compare the alert and
+  # add dates on a price without dividends, the Nasdaq-100 price index over the same dates
+  # (ndx_price), so the window lists NDX_PRICE_INDEX. The 1999-2010 span reads the same three
+  # columns inside qqq_long_history_development, on QQQ's actual return as since TRADING-2565-134.
+  # The forward line's start check already printed the alert dates from 2024 on; not being vetoed
+  # is no evidence, and the forward ledger stays the only unseen test.
   qqq_after_2010_owner_print:
     start: 2011-01-03
     end: latest
@@ -412,7 +434,7 @@ windows:
     role: owner_print_only
     question_types: []
     assets: [QQQ, CASH_DTB3, NDX_RETURN, NDX_TR_RETURN, NDX_OPTION_INDEX_BXN,
-             NDX_OPTION_INDEX_NQTRI, NDX_OPTION_INDEX_NQCLRI]
+             NDX_OPTION_INDEX_NQTRI, NDX_OPTION_INDEX_NQCLRI, NDX_PRICE_INDEX]
     exact_or_proxy: exact
     data_quality_contract: qqq_long_history_snapshot_check
     data_source: fred_qqq_long_history_research

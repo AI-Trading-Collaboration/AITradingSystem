@@ -216,7 +216,8 @@ def test_the_two_windows_list_the_added_columns_and_keep_the_rest() -> None:
     windows = _windows()
     ndx, qqq = windows["ndx_price_1986_1999"], windows["qqq_after_2010_owner_print"]
     assert ndx["assets"] == ["NDX_PRICE_INDEX", "CASH_DTB3"]
-    assert qqq["assets"] == [*sd.QQQ_ASSETS, *OPTION_INDEX_READ]
+    # TRADING-2565-149 (the deep-drawdown history veto check) added the index price at the end.
+    assert qqq["assets"] == [*sd.QQQ_ASSETS, *OPTION_INDEX_READ, "NDX_PRICE_INDEX"]
     assert (str(ndx["start"]), str(ndx["end"]), ndx["role"], ndx["read_policy"]) == (
         "1986-01-02",
         "1999-03-09",

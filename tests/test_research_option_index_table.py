@@ -31,6 +31,16 @@ SKIPPED_NQCLRI = pd.Timestamp("2010-03-15")
 SNAPSHOT = "oix-0123456789ab"
 
 
+def _registry_at_read() -> dict[str, Any]:
+    """The registry as it stood at this table's one read: TRADING-2565-149 (the deep-drawdown
+    history veto check) later listed one more asset, which this module refuses."""
+    registry = safe_load_yaml_path(REGISTRY)
+    assets = registry["windows"][ot.READ_WINDOW]["assets"]
+    assert assets == [*ot.READ_ASSETS, "NDX_PRICE_INDEX"]
+    assets.remove("NDX_PRICE_INDEX")
+    return registry
+
+
 # --- a synthetic world -----------------------------------------------------------------------
 
 
@@ -91,7 +101,7 @@ def make_inputs(rules: dict[str, Callable[[np.ndarray], np.ndarray]] | None = No
     levels["NQTRI"] = pd.concat(
         [nqtri, pd.Series([nqtri.loc[:GOOD_FRIDAY_2022].iloc[-1]], index=[GOOD_FRIDAY_2022])]
     ).sort_index()
-    windows = ot.registered_windows(safe_load_yaml_path(REGISTRY))
+    windows = ot.registered_windows(_registry_at_read())
     return ot.Inputs(levels, daily, windows, {"option_snapshot": SNAPSHOT})
 
 
@@ -280,7 +290,7 @@ def test_a_missing_span_boundary_day_fails_the_check(
 
 
 def test_the_registered_windows_match_the_registry() -> None:
-    registry = safe_load_yaml_path(REGISTRY)
+    registry = _registry_at_read()
     windows = ot.registered_windows(registry)
     assert windows[ot.READ_WINDOW]["assets"] == list(ot.READ_ASSETS)
     assert windows[ot.DEV_WINDOW]["assets"] == list(ot.DEV_ASSETS)

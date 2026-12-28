@@ -313,6 +313,7 @@ def test_the_new_window_is_registered_for_this_read_only() -> None:
         "NDX_OPTION_INDEX_BXN",
         "NDX_OPTION_INDEX_NQTRI",
         "NDX_OPTION_INDEX_NQCLRI",
+        "NDX_PRICE_INDEX",
     ]
     assert entry["exact_or_proxy"] == "exact"
     assert entry["data_quality_contract"] == "qqq_long_history_snapshot_check"
