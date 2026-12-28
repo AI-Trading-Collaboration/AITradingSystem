@@ -155,3 +155,22 @@ Baker 2026-11-27 17:06 JST（08:06:29Z）在「研究循环 11-16」线程的卡
 已签：你在签字卡上选「照推荐签,四周」（`owner_decision:TRADING-2565:2026-11-27:research_loop_p8`，见开头）。这份由 TRADING-2565-141 发布（记录批，B 区，不用 approve.ps1），这条记在 `docs/requirements/TRADING-2565_Research_Bench.md` 的 Owner decision 一节。同一批：`research/_loop/charter_p7.md` 加第 14 节（第 7 期结束）；第 3.5 题和第 6 节的记账（`research/families.md` 波动、卖波动、固定比例第二资产、日历季节四行，`research/negative_results.md` 四行）；`research/README.md` 一行；任务卡的下一步和钉住它的测试跟着改；读真仓库的研究站测试认第 8 期章程没有预注册的题；`docs/work_overview/roadmap.yaml` 收第 7 期、加第 8 期的里程碑。
 
 production_effect=none；broker_action=none。
+
+## 14. 第 8 期结束（2026-12-25，追加）
+
+Baker 2026-12-25 11:59 JST（02:59:59Z）在「研究循环 12-04」线程的续期卡「签第 9 期研究章程吗?」（cmsg_011Jt6JWNgo42YfGyndrfT7RUkbhzvVXy1PuJdZXVAbvXG）上选「照这页签,到 02-26」（`owner_decision:TRADING-2565:2026-12-25:research_loop_p9`）。第 8 期按期到 12-25 结束。
+
+第 2 节的四条都做了：
+
+1. 账本：四个周五都追加、`check` 过、发布（TRADING-2565-143 main 61bfa1e2、-145 fc4dd34b、-146 5b1fa447、-147 7b514ebe）。日报缺 as_of 2026-12-18 一天，照规矩补行，不补跑。
+2. 闸门线（提示）和日报仓位成绩单读 gated 键：TRADING-2565-142，11-27 发布，从 11-24 补起。
+3. Gemini 循环外的探查和三句「记一句就停」：随这份章程记（TRADING-2565-141）。
+4. 续期卡：12-25 给，当天签。
+
+期中加的：深跌后右侧轻杠杆线，Baker 12-09 冻结规则（`owner_decision:TRADING-2565:2026-12-09:deepdd_leverage_line`），TRADING-2565-144 发布，12-09 起记，前瞻记录 F0012。加前瞻线不算回测；它的历史否决检查是回测，放在第 9 期。
+
+没做的照第 11 节：没开新的回测题，没读窗口，没重算已有的表。AI 产业链关系检验（TRADING-2577）是 Baker 自己开的线，不归循环。
+
+第 9 期章程 `research/_loop/charter_p9.md` 从 12-25 签字时起接替这份，到 2027-02-26（文件由 TRADING-2565-148 发布）：只记账，账本改成每月最后一个周五追加（01-29、02-26），主记分改成账户对满仓 QQQ 对日报线，跑一次深跌线的历史否决检查。
+
+production_effect=none；broker_action=none。

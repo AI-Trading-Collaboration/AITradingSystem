@@ -321,18 +321,19 @@ NOTES_TAIL = (
     "；2026-10-15：S4e 第一批真实筛选已跑完并发布为记录 S0001 到 S0004（main 71f00bc1）；"
     "S4f（TRADING-2565-11）第二题用的经典趋势信号"
 )
-# The card's current owner and step (TRADING-2565-141), checked against the register.
+# The card's current owner and step (TRADING-2565-148), checked against the register.
 NEXT_OWNER = "Claude（研究自动循环）"
 NEXT_STEP = (
-    "研究自动循环第 8 期（`research/_loop/charter_p8.md`，2026-11-27 起到 2026-12-25；"
-    "owner_decision:TRADING-2565:2026-11-27:research_loop_p8）：只记账："
-    "前瞻记录台每周五照记（`weekly --daily-root`，提交前跑 `-k committed`），"
-    "冻结的阶梯线（F0010）11-23 起记；打两个记账的包：前瞻账本加「闸门线（提示）」、"
-    "日报仓位成绩单改读 gated 键（取下一个空号 F0011，从 as_of 2026-11-20 的快照补起），"
-    "Gemini 循环外的探查和三句「记一句就停」的记账（TRADING-2565-141，随章程发布）；"
-    "回撤尺子改成最多比 QQQ 同期深 5 个百分点，回测三段各自比、前瞻账本从各线起点比；"
-    "不开新的回测题，不读窗口，不重算已有的表；"
-    "第 7 期（`research/_loop/charter_p7.md`）第 14 节结束；F0001 和 F0008 到数时核；"
+    "研究自动循环第 9 期（`research/_loop/charter_p9.md`，2026-12-25 起到 2027-02-26；"
+    "owner_decision:TRADING-2565:2026-12-25:research_loop_p9）：只记账："
+    "前瞻账本每月最后一个周五追加（2027-01-29、02-26；`weekly --daily-root`，"
+    "提交前跑 `-k committed`），主记分是账户对满仓 QQQ 对日报线，"
+    "尺子仍是最多比 QQQ 同期深 5 个百分点；"
+    "一件回测：深跌线的历史否决检查，1 月上半月跑一次，只判否决"
+    "（owner_decision:TRADING-2565:2026-12-26:deepdd_history_veto，C 区，Baker 运行 approve.ps1）；"
+    "Codex 开的研究题开工前写一句和已关闭的题差在哪，结果记进族谱和负结果；"
+    "别的回测题不开，别的窗口不读；"
+    "第 8 期（`research/_loop/charter_p8.md`）第 14 节结束；F0001、F0008、F0012 到数时核；"
     "开正式题、读验证窗口、新供应商第一次付款要叫 Baker"
 )
 

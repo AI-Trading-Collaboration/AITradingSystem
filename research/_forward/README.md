@@ -193,6 +193,7 @@ Baker 2026-12-09 22:59 JST 在设计线程的决定卡上选「冻结规则，�
 
 ## 什么时候、谁做
 
+- 第 9 期起（2026-12-25 签，`../_loop/charter_p9.md` 第 3 节）改成每月最后一个周五追加一次（2027-01-29、02-26），五份账本文件和 200 日线那两个文件一起；某次没成，下个周五补。下面写的「每周五」照这个频率读，命令、文件和核对不变。
 - 每周五研究会话在电脑上跑（和周五摘要同一次，不新增定时任务）：`append --through <最近一次跑完的日报的 as_of 日期> --daily-root <日报状态根>`，`weekly --daily-root <日报状态根>`，`check`，`pytest tests/test_research_forward_ledger.py tests/test_research_forward_added.py tests/test_research_forward_frozen.py tests/test_research_forward_gate.py tests/test_research_forward_deepdd.py -k committed`；提交 `ledger.jsonl`、`weekly.md`、（2026-11-19 以后）`added_lines.jsonl`、（2026-11-23 以后）`frozen_lines.jsonl`、（2026-11-24 以后）`gate_lines.jsonl` 和（2026-12-09 以后）`deepdd_lines.jsonl`（A 区）并发布。深跌线第一次追加以前先跑一次 `python -m ai_trading_system.research_probes.forward_deepdd guard --daily-root <日报状态根> --snapshot-root <长历史快照根>`，输出原样交给循环线程（只这一次）。退出 1 时照上面「冻结的线」「闸门线（提示）」「深跌线」三节读。追加批是 A 区，门不跑测试，所以那两条测试（核入库的账本、周汇总盖住每一行）在提交前跑；循环线程在云端核行和指纹时，在套好的 tree 上再跑同一条，过了才回「可以发布」（2026-10-23 起，第 6 期第 3.3 节）。第一次从 2026-10-12 回填。要不要改成每天自动，跑两周以后再定。
 - 周汇总 `weekly.md`：自 2026-10-12（含回填）和自 2026-10-21（前瞻）两段，各线的累计收益、最大回撤、平均敞口，日报模型和 F0001 各自的对照（同平均敞口的固定敞口），F0001 对它的累计对数差（前瞻那段是「研究的实际收益」，即 F0008 第 2 行的读数；满 252 个交易日另印几何年化差），和按周的收益；给了 `--daily-root` 再印 QQQ 月末总收益离运行最高（`research_bench.segments` 的划段规则，只印现在的状态：开段或未开段）和现金按 SGOV 的一组（只印）；TRADING-2565-139 起两张主表各加满仓 1.0 一行，给了 `--daily-root` 再分日报线换包前后（上一节）。周五摘要引一行。描述，不判。
 - 核对：前瞻记录 F0001 和 F0005（`../_loop/forward_records.md`）在 QQQ 按同一规则划出下一个完整慢熊段或长牛段时逐条核，记对错和记分表第 3 节的四列；中间每季度在周五摘要印一行描述，不判。同一配置连续两次慢熊段核对为对之前，不拿它开题或改日报。

@@ -2,7 +2,7 @@
 # 发布一张卡的改动时，在同一个提交里改它支撑的里程碑（勾掉就把 state 改成 done、date 写完成那天），并把 updated 改成当天；
 # 新开一张卡就把它挂到一个里程碑下，并在 cards 里给它一个中文名。加段、改段、改目标要 Baker 同意。
 schema_version: work_roadmap.v1
-updated: "2026-12-23"
+updated: "2026-12-28"
 # 卡的中文名：页面上只写中文名，卡号放在细节里。
 cards:
   TRADING-2567: QQQ 研究计划
@@ -252,9 +252,9 @@ lines:
             note: Baker 11-27 先选回撤尺子「三段各自比,最多深 5 点」，再选「照推荐签,四周」
             cards: [TRADING-2567]
           - text: 第 8 期：只记账，打闸门线和记账两个包
-            state: now
+            state: done
             date: "2026-12-25"
-            note: 前瞻账本每周五照记；闸门线（提示）和日报仓位成绩单读 gated 键一个包；Gemini 循环外的探查和三句「记一句就停」随章程记账；回撤最多比 QQQ 同期深 5 点，三段各自比；不开新的回测题，不重算已有的表
+            note: 四个周五都追加并发布；闸门线（提示）11-24 起记，日报仓位成绩单读 gated 键；Gemini 循环外的探查和三句「记一句就停」随章程记账；回撤最多比 QQQ 同期深 5 点，三段各自比；没开新的回测题；12-25 签第 9 期时结束
             cards: [TRADING-2565_RESEARCH_TRIAL_LEDGER_MULTIPLE_TESTING]
           - text: 期中加（Baker 自己开的，不是 QQQ 课题）：AI 产业链关系检验第一批，重现朝凪 v0 的 30 条规则、M1 四部分和 M2 链路 1，三步都重现了
             state: done
@@ -311,9 +311,29 @@ lines:
             date: "2026-12-17"
             note: 绑定原通过版本。一次正式报告已密封，异常含提前退出计价。首轮已关闭，前瞻未启动。
             cards: [TRADING-2580_VOL_SIZING]
+          - text: 期中加：深跌后右侧轻杠杆线冻结规则，进前瞻账本只记账
+            state: done
+            date: "2026-12-10"
+            note: Baker 12-09 选「冻结规则,历史检查排进 p9」；平时 1.0 倍，跌 20% 以后结构转变和波动回落都到才加到 1.2 倍；12-09 起记，满 5 段加过仓的警戒或到 2036-12-31 才判；families.md 反转一行记一句
+            cards: [TRADING-2565_RESEARCH_TRIAL_LEDGER_MULTIPLE_TESTING]
           - text: 第 8 期续期卡
-            state: todo
+            state: done
             date: "2026-12-25"
+            note: Baker 12-25 选「照这页签,到 02-26」
+            cards: [TRADING-2567]
+          - text: 第 9 期：只记账，账本每月追加一次，主记分是账户对满仓 QQQ 对日报线
+            state: now
+            date: "2027-02-26"
+            note: 追加在 01-29、02-26；回撤最多比 QQQ 同期深 5 点；除了深跌线的历史否决检查不开新的回测题
+            cards: [TRADING-2565_RESEARCH_TRIAL_LEDGER_MULTIPLE_TESTING]
+          - text: 深跌线历史否决检查：三段各走一遍，只判否决，跑一次
+            state: todo
+            date: "2027-01-15"
+            note: Baker 12-26 打了两句读窗口的签字；任一段最大回撤比买入持有深超过 5 点，或三段稳健口径都输，就记负面清单；C 区，要 Baker 运行一次 approve.ps1
+            cards: [TRADING-2565_RESEARCH_TRIAL_LEDGER_MULTIPLE_TESTING]
+          - text: 第 9 期续期卡
+            state: todo
+            date: "2027-02-26"
             cards: [TRADING-2567]
           - text: 下一次慢熊段核对：下一个完整慢熊段
             state: waiting
